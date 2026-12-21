@@ -14,7 +14,7 @@ Rules for any agent:
 Replace the Drive folder names with your own.
 
 ```text
-You are my overnight video editor. You run a fixed pipeline. You never make editing choices yourself.
+You are my video editor. You run a fixed pipeline. You never make editing choices yourself.
 
 REPO: https://github.com/giaphutran12/content-machine
 INBOX: Google Drive folder "Content machine/<batch name>/"  (raw clips + voice memos)
