@@ -82,10 +82,13 @@ def main():
             "render",
             "export",
             "verify",
+            "learn",
         ],
     )
     ap.add_argument(
-        "path", type=Path, help="raw folder, plan.json or completed package (verify)"
+        "path",
+        type=Path,
+        help="raw folder, plan.json, completed package (verify), or finished videos / default (learn)",
     )
     ap.add_argument(
         "--expect", type=int, help="independent inbox count including narration"
@@ -97,6 +100,16 @@ def main():
         ap.error("--expect only applies to inventory")
     if (cmd == "export") != bool(args.to):
         ap.error("export requires --to, other commands do not take it")
+    if cmd == "learn":
+        from taste import learn, use_default
+
+        if args.path.name == "default" and not path.exists():
+            return use_default(out)
+        require(
+            path.is_dir() and not out.is_relative_to(path),
+            "learn into a separate folder outside your videos",
+        )
+        return learn(path, out)
     if cmd == "verify":
         from package_check import verify_package
 

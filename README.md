@@ -20,11 +20,11 @@ First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 Most AI video tools ask a model to "edit nicely" and hope. Content Machine works the other way around.
 
 - **The AI does one job.** It writes `story.json`: which beats, which take of each line, which shots. That's the only creative step.
-- **Plain code checks every line of that plan.** 156 `require(...)` checks across `story.py`, `review.py`, `render.py` and `delivery.py`. They run the same way every time.
+- **Plain code checks every line of that plan.** 171 `require(...)` checks across `story.py`, `review.py`, `render.py` and `delivery.py`. They run the same way every time.
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-51 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+59 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 
@@ -36,14 +36,32 @@ A weekend helping out at a village in Gia Lai, shot on a phone.
 - **Out:** 2:52 in both layouts, 60 shots from 25 different videos, no music added, no synthetic speech
 - **Voice:** a 6-minute memo full of restarts, cut to the clean takes
 
+## Learns your taste
+
+<img src="docs/assets/learn-taste.png" alt="Finished videos go in, Codex watches them on the Dot, your style comes out as rules with evidence and questions" width="100%">
+
+Everyone edits differently. Before your first cut, give the Dot a few videos you've already finished, and Content Machine learns how you edit.
+
+- **Codex watches them for you, in the cloud.** Code measures every cut and its time, every spoken word, your pace in cuts and words per minute, and a 24-frame contact sheet of each video. Codex looks at all of that and writes your style as plain rules in `EDITING-NOTES.md`. Your computer does nothing.
+- **Every rule needs evidence.** Each rule must cite the video and the second it was seen. A rule that cites nothing, or a video or time that doesn't exist, is rejected by code (`engine/taste.py`), the same way a bad plan is.
+- **It asks instead of guessing.** Where your videos disagree or don't show something, it writes up to 5 questions. The Dot sends them to you, and your answers go into the notes.
+- **No videos yet? You start from the default style:** live-action hooks, last clean takes, lines that breathe, real sound, safe-zone subtitles. It's an editor's proven habits, and it becomes yours as you correct it.
+- **It keeps learning.** Every correction you reply with is added to `EDITING-NOTES.md` and shapes the next cut. Your taste steers the choices, but it can never switch off a check.
+
+```sh
+vlog-cut learn ~/my-finished-videos   # watch and learn
+vlog-cut learn default                # or start from the default style
+```
+
 ## How it works
 
 <img src="docs/assets/how-it-works.png" alt="inventory, transcribe, plan, check, render" width="100%">
 
+0. **Learn (once).** Watch your finished videos and write `EDITING-NOTES.md`, or start from the default style.
 1. **Inventory.** Count every file, decode it, and hash it. If the folder doesn't match the count you expect, it stops. Nothing gets edited from a half-uploaded batch.
 2. **Transcribe.** Get every word of the voice memo and of the camera audio, with start and end times, using Whisper large-v3. Then build a review packet: contact sheets of every shot and every take of every thought.
 3. **Plan.** Codex reads the packet and your `EDITING-NOTES.md` and writes the story: hook, journey, people, peak, reflection, ending. It picks one take per thought, the shots under it, and where each shot is cropped.
-4. **Check.** The 156 rules above. Pass or stop.
+4. **Check.** The 171 rules above. Pass or stop.
 5. **Render.** First a 20-second preview, then both layouts, the Premiere XML with relinked media, the SRT, and a final read-back that re-measures loudness and scans for black frames, freezes and dead air.
 
 Each revision only re-runs the plan and everything after it. That's why the second cut takes under 15 minutes.
@@ -77,10 +95,6 @@ TikTok, Reels and Shorts cover the bottom of the screen with buttons and caption
 ### Sounds finished
 
 Every shot keeps its own live sound, ducked under your voice. Both versions are mastered to -14 LUFS with a true peak at or below -1 dB, which is where TikTok, Instagram and YouTube normalise. The final check re-measures the encoded file instead of trusting the mix settings.
-
-### Learns your taste
-
-Write corrections in `EDITING-NOTES.md` in plain words, such as "never open on a selfie" or "let the crowd noise play out". The planner reads them every run, and they're hashed into the plan, so changing your notes forces a fresh plan instead of reusing a stale one.
 
 ### Opens in Premiere
 
