@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Planner adapter for a dedicated worker signed into Codex with ChatGPT."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from planner import main
+
+if __name__ == "__main__":
+    try:
+        main(*map(Path, sys.argv[1:]))
+    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as e:
+        print(
+            "Planner stopped:",
+            type(e).__name__,
+            str(e) if isinstance(e, ValueError) else "check worker or planner output",
+            file=sys.stderr,
+        )
+        sys.exit(1)

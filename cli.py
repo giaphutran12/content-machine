@@ -1,0 +1,148 @@
+"""The operator runs commands. Only a planner or an existing reviewed edit chooses shots."""
+
+import argparse
+import os
+import subprocess
+from pathlib import Path
+
+from framework import build_framework, validate_framework
+from sources import inventory, read, require, save, transcribe
+from story import checked, compile_story
+
+
+def prepare_story(out, raw):
+    require(
+        Path(read(out / "inventory.json")["root"]).resolve() == raw, "wrong raw folder"
+    )
+    if not (out / "framework.json").exists():
+        template = build_framework(out, raw)
+    else:
+        validate_framework(out)
+        template = read(out / "story.template.json")
+    story_path = out / "story.json"
+    if story_path.is_file():
+        print("Using the existing reviewed story", flush=True)
+    else:
+        if os.getenv("VLOG_PLANNER"):
+            # A failed planner cannot leave an unapproved story for a retry.
+            candidate = out / "story.candidate.json"
+            require(
+                not candidate.exists(), "unresolved story.candidate.json from planner"
+            )
+            try:
+                subprocess.run(
+                    [
+                        os.environ["VLOG_PLANNER"],
+                        str(out / "story.template.json"),
+                        str(out / "inventory.json"),
+                        str(out / "words"),
+                        str(candidate),
+                    ],
+                    check=True,
+                    cwd=out,
+                )
+                require(
+                    candidate.is_file() and not candidate.is_symlink(),
+                    "planner returned no regular file",
+                )
+                proposal = read(candidate)
+                validate_framework(out, proposal)
+                compile_story(out, proposal, decision_file=candidate)
+                require(not story_path.exists(), "reviewed story already exists")
+                candidate.rename(story_path)
+            except Exception:
+                if candidate.is_file() and not candidate.is_symlink():
+                    candidate.rename(
+                        out / f"rejected-{candidate.stat().st_mtime_ns}.json"
+                    )
+                raise
+            print("Planner returned a trip-specific story", flush=True)
+        else:
+            raise ValueError(
+                "planning required. Hand framework.json and the visual index to the planner. "
+                "Provide a reviewed story.json or configure VLOG_PLANNER."
+            )
+    story = read(story_path)
+    validate_framework(out, story)
+    save(out / "plan.json", compile_story(out, story))
+    return checked(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "command",
+        choices=[
+            "inventory",
+            "transcribe",
+            "framework",
+            "plan",
+            "check",
+            "preview",
+            "render",
+            "export",
+            "verify",
+        ],
+    )
+    ap.add_argument(
+        "path", type=Path, help="raw folder, plan.json or completed package (verify)"
+    )
+    ap.add_argument(
+        "--expect", type=int, help="independent inbox count including narration"
+    )
+    ap.add_argument("--to", type=Path, help="new package folder for export")
+    args = ap.parse_args()
+    cmd, path, out = args.command, args.path.resolve(), Path.cwd()
+    if cmd != "inventory" and args.expect is not None:
+        ap.error("--expect only applies to inventory")
+    if (cmd == "export") != bool(args.to):
+        ap.error("export requires --to, other commands do not take it")
+    if cmd == "verify":
+        from package_check import verify_package
+
+        return verify_package(path)
+    if cmd in ("inventory", "transcribe", "framework", "plan"):
+        require(
+            path.is_dir() and not out.is_relative_to(path),
+            "use a separate job directory outside raw",
+        )
+    if cmd == "inventory":
+        return inventory(path, out, args.expect)
+    if cmd == "transcribe":
+        return transcribe(path, out)
+    if cmd == "framework":
+        from boards import build_boards
+
+        build_framework(out, path)
+        return build_boards(out, path)
+    if cmd == "plan":
+        return prepare_story(out, path)
+    require(path.name == "plan.json", "expected plan.json")
+    out = path.parent
+    validate_framework(out, read(out / "story.json"))
+    plan = checked(out)
+    if cmd == "export":
+        from package_check import export_package
+        from render import output_folder
+
+        return export_package(output_folder(out), args.to.resolve())
+    if cmd != "check":
+        from render import run
+
+        run(out, plan, cmd)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        IndexError,
+        TypeError,
+        subprocess.CalledProcessError,
+    ) as e:
+        if isinstance(e, subprocess.CalledProcessError):
+            e = f"{Path(e.cmd[0]).name} exited {e.returncode}"
+        raise SystemExit(f"vlog-cut STOP: {e}")

@@ -1,0 +1,18 @@
+work/
+.venv/
+__pycache__/
+.ruff_cache/
+
+# Private inputs, credentials, and generated output
+.env
+.env.*
+.DS_Store
+EDITING-NOTES.md
+raw/
+Draft-*/
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.heic
+*.HEIC
