@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/assets/hero.png" alt="Overnight Editor: drop the footage, wake up to a vlog" width="100%"></p>
+<p align="center"><img src="docs/assets/hero.png" alt="Content Machine: drop the footage, wake up to a vlog" width="100%"></p>
 
-# Overnight Editor
+# Content Machine
 
 **Drop the footage. Wake up to a vlog.**
 
