@@ -9,6 +9,27 @@ Rules for any agent:
 - Never pick clips or takes yourself, rewrite the creator's words, change thresholds, publish or share anything, or modify raw media.
 - Tests: `.venv/bin/python -B -m unittest test_story test_review test_framework test_operator test_delivery`. End to end on synthetic media: `sh scripts/smoke.sh`.
 
+## Enforced rules (each one stops the export)
+
+| Rule | Enforced at | What happens if it breaks |
+|---|---|---|
+| Each line uses its last complete take with no "sorry", "uh", "let's do it again" or half-words | [`story.py:16`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L16) | `no clean complete take` |
+| No slate or edit note anywhere in the selected audio, even if the subtitle hides it | [`review.py:74`](https://github.com/giaphutran12/content-machine/blob/main/review.py#L74) | `retake instruction or edit note in selected audio` |
+| Every voice cut lands on 60 ms of measured quiet, never on the transcript's word times | [`story.py:29`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L29) | `no measured pause after …s, review line` |
+| The video opens on the strongest action shot | [`story.py:337`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L337) | `bad hook` |
+| No line of voiceover is used twice | [`story.py:278`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L278) | `reused VO` |
+| At least 60% of the usable narration makes the cut | [`story.py:372`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L372) | `less than 60% usable narration` |
+| Every transcript word is either used or skipped with a reason | [`review.py:38`](https://github.com/giaphutran12/content-machine/blob/main/review.py#L38) | `double-counted narration words` |
+| Only wide, back, distant-front or scene shots: no unflattering close-ups | [`story.py:121`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L121) | `unsafe view` |
+| Photos stay up for 2 s at most, never two in a row | [`story.py:341`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L341) | `still violation` |
+| Subtitle ink stays above 64% of the frame height | [`render.py:245`](https://github.com/giaphutran12/content-machine/blob/main/render.py#L245) | `unsafe caption ink` |
+| No more than 7 words per subtitle, never overlapping | [`render.py:219`](https://github.com/giaphutran12/content-machine/blob/main/render.py#L219) | `captions cannot overlap` |
+| -14 LUFS, true peak at or below -1 dB on both versions | [`delivery.py:214`](https://github.com/giaphutran12/content-machine/blob/main/delivery.py#L214) | `final audio gate` |
+| No unexplained black frames, freezes or dead air | [`delivery.py:168`](https://github.com/giaphutran12/content-machine/blob/main/delivery.py#L168) | `review unexplained detector hits` |
+| The full render only runs after you've seen the preview | [`render.py:490`](https://github.com/giaphutran12/content-machine/blob/main/render.py#L490) | `run preview first` |
+| A plan built for different footage or notes can't be reused | [`story.py:415`](https://github.com/giaphutran12/content-machine/blob/main/story.py#L415) | `plan drift, regenerate` |
+
+
 ## Set it up in a Dot (copy-paste this whole block into the Dot)
 
 Replace the Drive folder names with your own.

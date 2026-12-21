@@ -10,11 +10,8 @@ First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 
 ---
 
-| You drop in | You get back |
-|---|---|
-| a folder of raw phone clips and photos | `draft_4x5.mp4` for LinkedIn and Instagram |
-| one voice memo, retakes, "uh"s and all | `draft_9x16.mp4` for TikTok, Reels and Shorts |
-| `EDITING-NOTES.md`, your taste in plain words | `timeline.xml` that opens in Premiere, plus `subtitles.srt` and `EDIT.md` explaining every cut |
+**In:** a folder of raw phone clips and photos, plus one voice memo, retakes and all.<br>
+**Out:** a 4:5 video for LinkedIn and Instagram, a 9:16 video for TikTok, Reels and Shorts, a Premiere timeline, subtitles, and an `EDIT.md` explaining every cut.
 
 ## The rules are code, not a prompt
 
@@ -27,25 +24,7 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-| Rule | Enforced at | What happens if it breaks |
-|---|---|---|
-| Each line uses its last complete take with no "sorry", "uh", "let's do it again" or half-words | [`story.py:16`](story.py#L16) | `no clean complete take` |
-| No slate or edit note anywhere in the selected audio, even if the subtitle hides it | [`review.py:74`](review.py#L74) | `retake instruction or edit note in selected audio` |
-| Every voice cut lands on 60 ms of measured quiet, never on the transcript's word times | [`story.py:29`](story.py#L29) | `no measured pause after …s, review line` |
-| The video opens on the strongest action shot | [`story.py:337`](story.py#L337) | `bad hook` |
-| No line of voiceover is used twice | [`story.py:278`](story.py#L278) | `reused VO` |
-| At least 60% of the usable narration makes the cut | [`story.py:372`](story.py#L372) | `less than 60% usable narration` |
-| Every transcript word is either used or skipped with a reason | [`review.py:38`](review.py#L38) | `double-counted narration words` |
-| Only wide, back, distant-front or scene shots: no unflattering close-ups | [`story.py:121`](story.py#L121) | `unsafe view` |
-| Photos stay up for 2 s at most, never two in a row | [`story.py:341`](story.py#L341) | `still violation` |
-| Subtitle ink stays above 64% of the frame height | [`render.py:245`](render.py#L245) | `unsafe caption ink` |
-| No more than 7 words per subtitle, never overlapping | [`render.py:219`](render.py#L219) | `captions cannot overlap` |
-| -14 LUFS, true peak at or below -1 dB on both versions | [`delivery.py:214`](delivery.py#L214) | `final audio gate` |
-| No unexplained black frames, freezes or dead air | [`delivery.py:168`](delivery.py#L168) | `review unexplained detector hits` |
-| The full render only runs after you've seen the preview | [`render.py:490`](render.py#L490) | `run preview first` |
-| A plan built for different footage or notes can't be reused | [`story.py:415`](story.py#L415) | `plan drift, regenerate` |
-
-51 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media.
+51 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 
