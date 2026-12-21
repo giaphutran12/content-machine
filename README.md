@@ -29,9 +29,9 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 
 | Rule | Enforced at | What happens if it breaks |
 |---|---|---|
-| Each line uses its last complete take with no "sorry", "uh", "let's do it again" or half-words | [`story.py:17`](story.py#L17) | `no clean complete take` |
+| Each line uses its last complete take with no "sorry", "uh", "let's do it again" or half-words | [`story.py:16`](story.py#L16) | `no clean complete take` |
 | No slate or edit note anywhere in the selected audio, even if the subtitle hides it | [`review.py:74`](review.py#L74) | `retake instruction or edit note in selected audio` |
-| Every voice cut lands on 60 ms of measured quiet, never on the transcript's word times | [`story.py:28`](story.py#L28) | `no measured pause after …s, review line` |
+| Every voice cut lands on 60 ms of measured quiet, never on the transcript's word times | [`story.py:29`](story.py#L29) | `no measured pause after …s, review line` |
 | The video opens on the strongest action shot | [`story.py:337`](story.py#L337) | `bad hook` |
 | No line of voiceover is used twice | [`story.py:278`](story.py#L278) | `reused VO` |
 | At least 60% of the usable narration makes the cut | [`story.py:372`](story.py#L372) | `less than 60% usable narration` |
