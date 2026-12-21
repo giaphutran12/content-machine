@@ -4,7 +4,7 @@
 
 **Drop the footage. Get the vlog.**
 
-Raw phone clips and one rambling voice memo go in. A finished vlog in 4:5 and 9:16, a Premiere timeline and subtitles come out. It runs overnight on a Dot.
+Raw phone clips and one rambling voice memo go in. A finished vlog in 4:5 and 9:16, a Premiere timeline and subtitles come out. First cut in about 30 minutes on a Dot, each revision under 15.
 
 - Kills retakes, keeps your last clean take
 - Never clips a word
