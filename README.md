@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/assets/hero.png" alt="Content Machine: drop the footage, wake up to a vlog" width="100%"></p>
+<p align="center"><img src="docs/assets/hero.png" alt="Content Machine: drop the footage, get the vlog" width="100%"></p>
 
 # Content Machine
 
-**Drop the footage. Wake up to a vlog.**
+**Drop the footage. Get the vlog.**
 
 Throw a folder of phone clips and one rambling voice memo at it. By morning you get a finished first cut in 4:5 and 9:16, a Premiere timeline, and subtitles. It runs on a Dot every night, and Codex makes the creative calls.
 
