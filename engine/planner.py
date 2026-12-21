@@ -81,7 +81,7 @@ def main(template, inventory, words, output):
             "visual page changed",
         )
     check_login()
-    prompt = (Path(__file__).resolve().parent / "docs/planner.md").read_text()
+    prompt = (Path(__file__).resolve().parent.parent / "docs/planner.md").read_text()
     with tempfile.TemporaryDirectory(prefix=".planning-", dir=root) as directory:
         result = Path(directory) / "answer.json"
         process = subprocess.run(

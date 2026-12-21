@@ -7,7 +7,8 @@ from pathlib import Path
 
 from sources import digest, require
 
-BASE = Path(__file__).resolve().parent
+ENGINE = Path(__file__).resolve().parent
+BASE = ENGINE.parent
 
 
 def run_job(raw, count, job, notes=None):
@@ -34,7 +35,7 @@ def run_job(raw, count, job, notes=None):
         else:
             with target.open("xb") as sink:
                 sink.write(notes.read_bytes())
-    os.environ.setdefault("VLOG_PLANNER", str(BASE / "plan-with-chatgpt"))
+    os.environ.setdefault("VLOG_PLANNER", str(ENGINE / "plan-with-chatgpt"))
 
     def step(label, *args):
         cmd = [str(BASE / "vlog-cut"), label, *map(str, args)]

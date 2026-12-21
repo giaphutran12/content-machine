@@ -8,8 +8,8 @@ mkdir "$base/raw" "$base/job"
 ffmpeg -v error -f lavfi -i testsrc2=s=640x360:r=30:d=20 -f lavfi -i anoisesrc=color=pink:amplitude=0.015:d=20 -c:a aac -c:v libx264 -pix_fmt yuv420p "$base/raw/motion.mp4"
 ffmpeg -v error -f lavfi -i "aevalsrc=0.12*sin(2*PI*330*t)*between(mod(t\,2)\,0.08\,0.94):s=48000:d=14" -c:a pcm_s16le "$base/raw/test-voice.wav"
 cd "$base/job"
-"$py" -B "$pkg/cli.py" inventory "$base/raw" --expect 2
-PYTHONPATH="$pkg" "$py" -B - <<'PY'
+"$py" -B "$pkg/engine/cli.py" inventory "$base/raw" --expect 2
+PYTHONPATH="$pkg/engine" "$py" -B - <<'PY'
 from pathlib import Path
 from sources import read, save
 j=Path.cwd()
@@ -19,8 +19,8 @@ words=[[round(2*i+.11+j*.26,3),round(2*i+.31+j*.26,3),t] for i in range(6) for j
 save(p/(f['sha256']+'.json'),{'name':'test-voice.wav','model':'fixture','words':words})
 g=read(j/"inventory.json")["files"]["motion.mp4"];save(p/(g["sha256"]+".json"),{"name":"motion.mp4","model":"fixture","words":[]})
 PY
-"$py" -B "$pkg/cli.py" framework "$base/raw"
-PYTHONPATH="$pkg" "$py" -B - <<'PY'
+"$py" -B "$pkg/engine/cli.py" framework "$base/raw"
+PYTHONPATH="$pkg/engine" "$py" -B - <<'PY'
 from pathlib import Path
 from sources import read, save
 p=Path('story.template.json')
@@ -29,7 +29,7 @@ dict(id=i,phase=phase,thoughts=[dict(takes=[dict(file='test-voice.wav',words=[i*
 for i,phase in enumerate(['hook','journey','people','peak','reflection','ending'])]))
 save(Path('story.json'),story)
 PY
-"$py" -B "$pkg/cli.py" plan "$base/raw"
-for t in check preview render; do "$py" -B "$pkg/cli.py" "$t" plan.json; done
-"$py" -B "$pkg/cli.py" export plan.json --to "$base/draft"
-"$py" -B "$pkg/cli.py" verify "$base/draft"
+"$py" -B "$pkg/engine/cli.py" plan "$base/raw"
+for t in check preview render; do "$py" -B "$pkg/engine/cli.py" "$t" plan.json; done
+"$py" -B "$pkg/engine/cli.py" export plan.json --to "$base/draft"
+"$py" -B "$pkg/engine/cli.py" verify "$base/draft"

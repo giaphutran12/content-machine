@@ -54,7 +54,7 @@ Each revision only re-runs the plan and everything after it. That's why the seco
 
 <img src="docs/assets/retakes.png" alt="A real retake from the voice memo, crossed out, and the clean line that shipped" width="100%">
 
-Record the way you talk. Say a line, mess it up, say "let's do it again", and go. The planner lists every attempt at each thought in recording order. The code keeps the last complete one and rejects any take containing a restart, a filler or a half-word ([`story.py:10`](story.py#L10)). It also scans the raw audio around the cut, so a slate can't sneak through behind a clean subtitle.
+Record the way you talk. Say a line, mess it up, say "let's do it again", and go. The planner lists every attempt at each thought in recording order. The code keeps the last complete one and rejects any take containing a restart, a filler or a half-word ([`story.py:10`](engine/story.py#L10)). It also scans the raw audio around the cut, so a slate can't sneak through behind a clean subtitle.
 
 ### Never clips a word
 
