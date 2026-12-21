@@ -1,8 +1,94 @@
-# Content Machine
+<p align="center"><img src="docs/assets/hero.png" alt="Overnight Editor: drop the footage, wake up to a vlog" width="100%"></p>
 
-`vlog-cut` turns a local trip folder and recorded narration into a private first cut. Any operator or agent can run the commands. The planner makes the creative choices once in `story.json`. Python checks the plan, faster-whisper transcribes locally and FFmpeg renders it. The soundtrack uses the actual microphone and camera recordings.
+# Overnight Editor
 
-This package takes staged files. It never schedules a job, downloads Drive files, sends a message, uploads a draft or publishes anything. Those actions belong to a separately authorized operator. All raw media stays untouched.
+**Drop the footage. Wake up to a vlog.**
+
+Throw a folder of phone clips and one rambling voice memo at it. By morning you get a finished first cut in 4:5 and 9:16, a Premiere timeline, and subtitles. It runs on a Dot every night, and Codex makes the creative calls.
+
+| In | Out |
+|---|---|
+| 120 raw files from a weekend trip | a 2:52 vlog, 60 shots |
+| 10 minutes of voice memos, retakes and all | `draft_4x5.mp4` + `draft_9x16.mp4` |
+| your `EDITING-NOTES.md` | `timeline.xml` for Premiere + `subtitles.srt` + `EDIT.md` |
+
+## What it does for you
+
+- **Kills retakes.** Say a line five times, and only the last clean take makes the cut.
+- **Never clips a word.** Every voice cut ends on measured silence, plus 300 ms.
+- **Fills the frame.** Landscape clips are cropped to fill 4:5 and 9:16. No blurred bars.
+- **Keeps subtitles in the safe zone.** Never in the bottom third, where the app UI sits.
+- **Sets broadcast loudness.** -14 LUFS on both versions.
+- **Learns your style.** Correct something once in `EDITING-NOTES.md` and every later cut follows it.
+- **Bad drafts never ship.** `vlog-cut check` is a hard gate. If a rule fails, it stops and tells you why.
+
+## How it works
+
+```
+inventory  ->  transcribe  ->  plan  ->  check  ->  render
+count files    words+times     story    hard gate  mp4s, XML, SRT
+```
+
+`plan` is the only AI judgment step: it picks the story order, the takes and the shots. Everything else is plain code that behaves the same every night.
+
+## Set it up in Dot (copy-paste)
+
+Paste the block below into a new Dot. It's written for an agent: exact steps, exact commands, and when to stop. Replace the two Drive folder names with your own.
+
+```text
+You are my overnight video editor. You run a fixed pipeline. You never make editing choices yourself.
+
+REPO: https://github.com/giaphutran12/content-machine
+INBOX: Google Drive folder "Content machine/<batch name>/"  (raw clips + voice memos)
+NOTES: Google Drive file "Content machine/EDITING-NOTES.md" (create it from EDITING-NOTES.example.md if missing)
+OUTBOX: Google Drive folder "Content machine/Drafts/<batch name> <YYYY-MM-DD>/"
+SCHEDULE: every night at 01:00 local time, plus whenever I say "run now".
+
+ONE-TIME SETUP (on your worker; stop and tell me if any step fails):
+1. git clone https://github.com/giaphutran12/content-machine && cd content-machine
+2. Check tools: python3.12, uv, ffmpeg (with libx264 + aac), ffprobe, codex. Install what is missing.
+3. uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
+4. export PATH="$PWD:$PATH"; export VO_MODEL=large-v3 CAMERA_MODEL=large-v3
+5. Download the speech models once:
+   .venv/bin/python -c 'from faster_whisper.utils import download_model; import os; [download_model(m) for m in {os.environ["VO_MODEL"], os.environ["CAMERA_MODEL"]}]'
+6. codex login status   (must be a ChatGPT sign-in; ask me to sign in if not)
+7. Set a subtitle font: VLOG_FONT, VLOG_FACE, VLOG_FONT_FAMILY, VLOG_FONT_STYLE (see README "Provision the worker once").
+8. Run the smoke test: sh scripts/smoke.sh   It must end with the verify step passing.
+
+EACH RUN:
+1. Find batch folders in INBOX that have no matching folder in OUTBOX. If none, reply "nothing new" and stop.
+2. Download the whole batch to RAW=/work/<batch>/raw. Do not rename or edit any file.
+3. COUNT = the number of files in the Drive folder. Check that RAW has exactly COUNT files with matching sizes. If not, stop and report which files differ.
+4. Download NOTES to /work/<batch>/EDITING-NOTES.md.
+5. Run exactly:
+   run-dots "$RAW" "$COUNT" "/work/<batch>/job" --notes "/work/<batch>/EDITING-NOTES.md"
+6. If it fails: keep the job folder, and send me the failing stage name and its last 20 log lines. Do not retry with changed settings. Do not lower any threshold.
+7. If it passes: it prints a Draft folder path. Run vlog-cut verify "<that path>". It must pass.
+8. Upload the whole Draft folder (draft_4x5.mp4, draft_9x16.mp4, timeline.xml, media/, subtitles.srt, EDIT.md, checksums.json) to OUTBOX.
+9. Send me one message: the batch name, the video length, the Drive link, and anything EDIT.md flags for review.
+
+WHEN I REPLY WITH A CORRECTION:
+- Append it as one bullet to NOTES in Drive, in my words, with today's date. The next run picks it up.
+
+NEVER:
+- pick clips, takes or words yourself, rewrite my words, or change the rules or thresholds
+- post, publish or share anything; upload only to OUTBOX
+- delete or modify anything in INBOX
+```
+
+Done looks like this: a folder in `Drafts/` with both videos and a `timeline.xml` that opens in Premiere, plus one message from Dot.
+
+## Try it locally
+
+```sh
+git clone https://github.com/giaphutran12/content-machine && cd content-machine
+uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
+sh scripts/smoke.sh   # builds a synthetic trip and runs every stage end to end
+```
+
+---
+
+# Reference
 
 ## Run the editor with one command
 
