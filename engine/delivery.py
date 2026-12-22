@@ -192,6 +192,8 @@ def deliver(folder, plan, shots, cues):
         f"# Draft · {plan['frames'] / 30:.2f} s",
         f"{plan['used']:.2f} / {plan['pool']:.2f} seconds of unique usable narration ({plan['used'] / plan['pool']:.1%}).",
         "Counting one complete take per thought, including omitted thoughts. Pauses added at cuts are excluded.",
+        f"Narration defaults to {plan['narration_speed']:g}x with pitch preserved; native reactions retain original speed.",
+        "An approved instrumental is mixed quietly and drops out for live reactions." if plan["instrumental"] else "No instrumental was staged and selected.",
         f"Opened {len(files)} source files, indexed {len(plan['transcripts'])} audio tracks and accounted for {sum(plan['accounting'].values()):,} narration words. The edit has {len(shots)} shots and {len(cues)} captions.",
         "",
         "## What was left out",
@@ -231,7 +233,7 @@ def deliver(folder, plan, shots, cues):
         report += ["", f"### {b['id']} · {b['phase']}"]
         for line in b["lines"]:
             report.append(
-                f"* {line['at'] / 30:.2f} · {line['file']} {line['start']:.2f} to {line['end']:.2f} · {line['text']}"
+                f"* {line['at'] / 30:.2f} · {line['file']} {line['start']:.2f} to {line['end']:.2f} · {line['speed']:g}x; {len(line['gap_cuts'])} measured trims (including {len(line['removed_words'])} reviewed speech removals) · {line['text']}"
             )
         for a, stop, text in b.get("live_cues", []):
             report.append(f"* {a:.2f} to {stop:.2f} · Live sound · {text}")

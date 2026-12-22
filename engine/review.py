@@ -9,6 +9,7 @@ REASONS = (
     "alternate",
     "restart",
     "filler",
+    "repetition",
     "slate",
     "direction",
     "withdrawn",
@@ -44,8 +45,17 @@ def check_words(story, transcripts, selected):
             "words" in take, "cite source words for each selected or omitted thought"
         )
         name = take["file"]
-        claim(name, take["words"], "omitted" if omitted else "kept")
         a, b = take["words"]
+        label = "omitted" if omitted else "kept"
+        pos = a
+        for item in take.get("remove_words", []):
+            i, j = item["words"]
+            require(pos < i < j < b and item["reason"] in ("filler", "repetition"),
+                    "invalid interior removal")
+            claim(name, [pos, i], label)
+            claim(name, [i, j], item["reason"])
+            pos = j
+        claim(name, [pos, b], label)
         source = transcripts[name][a:b]
         require(
             source[0][0] < take["end"]
@@ -75,4 +85,6 @@ def check_spoken(words, start, end):
         not SLATE.search(spoken) and not DIRECTION.search(spoken),
         f"retake instruction or edit note in selected audio near {start:g}s",
     )
+    require(not re.search(r"\b(?:u+m+|u+h+|erm)\b", spoken, re.IGNORECASE),
+            f"audible filler in selected audio near {start:g}s")
     return spoken

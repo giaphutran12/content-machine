@@ -148,8 +148,11 @@ def _packet(out, root):
     require(indexed == voice_words, "incomplete voiceover index")
     notes = out / "EDITING-NOTES.md"
     require(not notes.is_symlink(), "editing notes must be a local file")
+    music = out / "instrumental.wav"
+    require(not music.is_symlink(), "instrumental must be a local file")
     return {
         "version": 1,
+        "instrumental": {"path": music.name, "sha256": digest(music)} if music.is_file() else None,
         "notes": {"path": notes.name, "sha256": digest(notes)}
         if notes.is_file()
         else None,
@@ -179,6 +182,9 @@ def _packet(out, root):
                 "Give each selected and omitted take a half-open words range. List all remaining words exactly once in discarded, including the earlier failed takes. Never discard a usable whole thought.",
                 "Explain discarded reads, slates, filler and unusable material in cuts. Keep spoken edit notes out of the mix.",
                 "Verify safe_until against the next utterance. The cutter measures silence and adds 0.3 seconds.",
+                "If notes request music and instrumental.wav is staged in the job, set instrumental true only after confirming it is instrumental and approved for use; otherwise leave false.",
+                "Default narration_speed is 1.25. Specify a take speed from 1.0 to 1.5 for meaningful exceptions; use 1.0 for deliberate emotional moments. Native video stays 1.0x. Set tighten_pauses false only for an intentional pause.",
+                "Listen for audible filler and repeated words or ideas even inside a take. Hide nothing in cleaned captions; For interior filler or repetition, use remove_words with reviewed absolute half-open word ranges and a filler or repetition reason; retain a complete thought and both measured splice boundaries. If no safe join can be verified, block for review.",
                 "Set strongest to the opening action video. Use each phase in order and only one hook.",
                 "Choose a wide, back, distant-front or scene view. Reject head-down and close side views.",
                 "Use mute, ambience or reaction. Mute chatter. Keep stills separate and at most two seconds each.",
@@ -197,6 +203,9 @@ def _packet(out, root):
                 "words": [None, None],
                 "complete": None,
                 "safe_until": None,
+                "speed": 1.25,
+                "tighten_pauses": True,
+                "remove_words": [],
             },
             "shot": {
                 "file": None,

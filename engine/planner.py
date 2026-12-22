@@ -117,7 +117,7 @@ def main(template, inventory, words, output):
         )
         _require(
             set(data).issubset(
-                {"strongest", "beats", "required", "cuts", "room_tone", "discarded"}
+                {"strongest", "beats", "required", "cuts", "room_tone", "discarded", "narration_speed", "instrumental"}
             )
             and all(data.get(field) for field in ("strongest", "beats", "cuts"))
             and isinstance(data.get("discarded"), list),

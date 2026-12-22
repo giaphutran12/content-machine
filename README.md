@@ -20,11 +20,11 @@ First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 Most AI video tools ask a model to "edit nicely" and hope. Content Machine works the other way around.
 
 - **The AI does one job.** It writes `story.json`: which beats, which take of each line, which shots. That's the only creative step.
-- **Plain code checks every line of that plan.** 171 `require(...)` checks across `story.py`, `review.py`, `render.py` and `delivery.py`. They run the same way every time.
+- **Plain code checks every line of that plan.** Deterministic `require(...)` checks across `story.py`, `review.py`, `render.py` and `delivery.py`. They run the same way every time.
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-59 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+66 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 
@@ -61,7 +61,7 @@ vlog-cut learn default                # or start from the default style
 1. **Inventory.** Count every file, decode it, and hash it. If the folder doesn't match the count you expect, it stops. Nothing gets edited from a half-uploaded batch.
 2. **Transcribe.** Get every word of the voice memo and of the camera audio, with start and end times, using Whisper large-v3. Then build a review packet: contact sheets of every shot and every take of every thought.
 3. **Plan.** Codex reads the packet and your `EDITING-NOTES.md` and writes the story: hook, journey, people, peak, reflection, ending. It picks one take per thought, the shots under it, and where each shot is cropped.
-4. **Check.** The 171 rules above. Pass or stop.
+4. **Check.** The rules above. Pass or stop.
 5. **Render.** First a 20-second preview, then both layouts, the Premiere XML with relinked media, the SRT, and a final read-back that re-measures loudness and scans for black frames, freezes and dead air.
 
 Each revision only re-runs the plan and everything after it. That's why the second cut takes under 15 minutes.
@@ -80,6 +80,10 @@ Record the way you talk. Say a line, mess it up, say "let's do it again", and go
 
 Speech-to-text timings run early, so editors that cut on them chop the last syllable off. Here the cutter reads the waveform in 10 ms windows, waits for 60 ms of real room quiet, then holds 300 ms more, filling the gap with the location's own background sound. If it can't find quiet before the next word, it stops and flags the line.
 
+### Keeps the pace without changing your voice
+
+Narration defaults to 1.25×, with pitch preserved. A planner can set individual takes to 1.0–1.5× and preserve deliberate pauses. Excess quiet between transcript words is shortened only where actual waveform measurements confirm quiet; explicitly reviewed filler and unnecessary repeats can be removed within a take only at measured safe joins. Native dialogue and important reactions stay at normal speed. The same timing map drives narration, captions and picture. Listen back before calling any cut ready.
+
 ### Fills the frame
 
 <img src="docs/assets/fills-frame.png" alt="The same soccer shot with blurred bars, and cropped to fill 9:16" width="100%">
@@ -94,7 +98,7 @@ TikTok, Reels and Shorts cover the bottom of the screen with buttons and caption
 
 ### Sounds finished
 
-Every shot keeps its own live sound, ducked under your voice. Both versions are mastered to -14 LUFS with a true peak at or below -1 dB, which is where TikTok, Instagram and YouTube normalise. The final check re-measures the encoded file instead of trusting the mix settings.
+Approved native sound is preserved and ducked under your voice. For an intended instrumental soundtrack, stage a licensed, creator-approved, vocal-free `instrumental.wav` in the private job and opt in via the story. It plays quietly, ducks under narration and disappears during live reactions. Both versions are mastered to -14 LUFS with a true peak at or below -1 dB, which is where TikTok, Instagram and YouTube normalise. The final check re-measures the encoded file instead of trusting the mix settings.
 
 ### Opens in Premiere
 

@@ -8,6 +8,7 @@ import subprocess
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from pacing import compress_audio, elapsed
 from sources import Path, digest, ff, np, pcm, probe, read, require, save
 from story import FPS, timeline
 
@@ -70,7 +71,27 @@ def rms(x):
     return max(0.0001, float(np.sqrt(np.mean(x * x))))
 
 
-def mix(root, folder, lines, shots, frames, room_tone=None):
+def music_envelope(voice_duck, shots, n):
+    """Quiet under narration; drop out for synchronous live reactions."""
+    env = 0.12 + 0.18 * voice_duck.copy()
+    for shot in shots:
+        if not shot.get("live"):
+            continue
+        i = shot["at"] * STEP
+        j = min(n, i + shot["frames"] * STEP)
+        if i >= n:
+            continue
+        env[i:j] = 0
+        a, b = max(0, i - RATE // 4), min(n, j + RATE // 4)
+        if i > a:
+            env[a:i] *= np.linspace(1, 0, i - a)
+        if b > j:
+            env[j:b] *= np.linspace(0, 1, b - j)
+    fade(env, RATE // 3)
+    return env
+
+
+def mix(root, folder, lines, shots, frames, room_tone=None, instrumental=None):
     """One timebase for narration, stereo camera sound and the final picture."""
     n = frames * STEP
     voice = np.zeros(n, np.float32)
@@ -108,7 +129,13 @@ def mix(root, folder, lines, shots, frames, room_tone=None):
         x[end:] *= np.interp(
             np.arange(len(x) - end), [0, min(len(x) - end - 1, 0.095 * RATE)], [1, 0]
         )
-        take = min(n - i, len(x))
+        rate, cuts = line["speed"], line["gap_cuts"]
+        # Apply the very same source-to-output map used by captions and shots.
+        x = compress_audio(x, start, cuts, rate, RATE)
+        length = round(elapsed(line["end"], start, cuts, rate) * RATE)
+        end = round(elapsed(line["silence"], start, cuts, rate) * RATE)
+        take = min(n - i, length, len(x))
+        require(len(x) >= end + round(0.035 * RATE), "short paced narration")
         voice[i : i + take] = x[:take]
         last_word = i + end
         a, b = max(0, i - 14400), min(n, i + end + 14400)
@@ -132,6 +159,22 @@ def mix(root, folder, lines, shots, frames, room_tone=None):
     fade_length = min(n, round(2.25 * RATE))
     bed[-fade_length:] *= np.linspace(1, 0, fade_length)[:, None]
     combined = bed * duck[:, None] + voice[:, None]
+    if instrumental:
+        path = folder.parent / instrumental["path"]
+        require(path.is_file() and not path.is_symlink() and digest(path) == instrumental["sha256"], "instrumental changed")
+        length = float(probe(path)["format"]["duration"])
+        require(length >= 2, "instrumental must be at least two seconds")
+        x = stereo(path, 0, min(length, n / RATE))
+        require(len(x) >= min(n, RATE) and rms(x) > 0.001, "instrumental is empty")
+        x *= min(3, 0.045 / rms(x))
+        # Overlap-add short fades for a smooth repeat; avoid a discontinuity at loop joints.
+        music = np.zeros_like(combined)
+        overlap = min(RATE // 4, len(x) // 4)
+        fade(x, overlap)
+        for offset in range(0, n, len(x) - overlap):
+            block = x[:n - offset]
+            music[offset:offset + len(block)] += block
+        combined += music * music_envelope(duck, shots, n)[:, None]
     tail = min(max(0, n - last_word), round(0.24 * RATE))
     if tail:
         combined[-tail:] *= np.linspace(1, 0, tail)[:, None]
@@ -471,7 +514,7 @@ def run(out, plan, cmd):
             print("Verified existing preview", preview, flush=True)
             return
         frames = min(600, plan["frames"])
-        audio = mix(root, folder, lines, shots, frames, plan.get("room_tone"))
+        audio = mix(root, folder, lines, shots, frames, plan.get("room_tone"), plan.get("instrumental"))
         encode(root, folder / "preview", shots, cues, frames, 540, 960, audio, preview)
         from sheet import sheet
 
@@ -491,7 +534,7 @@ def run(out, plan, cmd):
         preview.exists() and digest(preview) == read(folder / "preview.json")["hash"],
         "run preview first",
     )
-    audio = mix(root, folder, lines, shots, plan["frames"], plan.get("room_tone"))
+    audio = mix(root, folder, lines, shots, plan["frames"], plan.get("room_tone"), plan.get("instrumental"))
     for size, h in [("4x5", 1350), ("9x16", 1920)]:
         dest = folder / f"draft_{size}.mp4"
         encode(root, folder / size, shots, cues, plan["frames"], 1080, h, audio, dest)

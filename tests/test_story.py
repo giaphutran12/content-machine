@@ -140,8 +140,24 @@ class Compiler(unittest.TestCase):
 
     def test_different_batch(self):
         plan = self.compile()
-        self.assertEqual(plan["frames"], 210)
+        self.assertEqual(plan["frames"], 168)
+        self.assertEqual(plan["narration_speed"], 1.25)
+        self.assertEqual(plan["used"], plan["pool"])
         self.assertEqual(plan["beats"][0]["lines"][0]["text"], "We went home.")
+
+    def test_narration_speed_override_does_not_change_source_coverage(self):
+        default = self.compile()
+        self.s["narration_speed"] = 1
+        natural = self.compile()
+        self.assertEqual(natural["frames"], 210)
+        self.assertEqual(default["used"], natural["used"])
+        self.s["beats"][0]["thoughts"][0]["takes"][0]["speed"] = 1.5
+        faster = self.compile()
+        self.assertLess(faster["frames"], natural["frames"])
+        self.assertEqual(faster["beats"][0]["lines"][0]["speed"], 1.5)
+        self.s["narration_speed"] = 2
+        with self.assertRaisesRegex(ValueError, "speed"):
+            self.compile()
 
     def test_unsafe(self):
         self.s["beats"][3]["shots"][0]["view"] = "head-down"
@@ -190,7 +206,7 @@ class Compiler(unittest.TestCase):
 
     def test_still(self):
         b = self.s["beats"][2]
-        b["breathe"] = 1.0
+        b["breathe"] = 1.5
         b["shots"][0].update(file="sky.jpg", sound="mute", **{"in": 0})
         with self.assertRaisesRegex(ValueError, "still"):
             self.compile()
@@ -228,7 +244,8 @@ class Compiler(unittest.TestCase):
         self.s["beats"][0]["live"] = [live]
         plan = self.compile()
         shots, _, cues = timeline(plan)
-        self.assertEqual(plan["frames"], 255)
+        self.assertEqual(plan["frames"], 213)
+        self.assertEqual(shots[1]["frames"], 45)
         self.assertEqual(shots[1]["frames"], 45)
         self.assertEqual(cues[1][-1], "Good catch!")
         live["cues"] = []

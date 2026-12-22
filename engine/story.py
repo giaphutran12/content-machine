@@ -3,6 +3,7 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from pacing import DEFAULT_SPEED, elapsed, quiet_gaps, removal_cuts, speed
 from review import check_spoken, check_words
 from sources import digest, load_inventory, np, pcm, read, require
 
@@ -53,7 +54,7 @@ def phrases(words):
     return [words[:k]] + phrases(words[k:])
 
 
-def cues(t, offset, quiet):
+def cues(t, offset, quiet, cuts=(), rate=1):
     words = t["text"].split()
     if "phrases" in t:
         groups = [phrase.split() for phrase in t["phrases"]]
@@ -79,7 +80,8 @@ def cues(t, offset, quiet):
         a = timing[i]
         i += len(group)
         b = timing[i] if i < len(timing) else quiet + 0.16
-        yield [offset + a - t["start"], offset + b - t["start"], " ".join(group)]
+        yield [offset + elapsed(a, t["start"], cuts, rate),
+               offset + elapsed(b, t["start"], cuts, rate), " ".join(group)]
 
 
 def resolve_candidate(t, transcripts):
@@ -89,7 +91,17 @@ def resolve_candidate(t, transcripts):
     a, b = t["words"]
     words = transcripts[t["file"]]
     require(0 <= a < b <= len(words), "word range out of bounds")
-    selected = words[a:b]
+    removed = t.get("remove_words", [])
+    require(isinstance(removed, list), "remove_words must be a list")
+    skip = set()
+    prior = a
+    for item in removed:
+        i, j = item["words"]
+        require(type(i) is int and type(j) is int and prior < i < j < b
+                and item["reason"] in ("filler", "repetition"), "invalid interior removal")
+        skip.update(range(i, j))
+        prior = j
+    selected = [words[i] for i in range(a, b) if i not in skip]
     return dict(
         t,
         text=t.get("text", " ".join(w[2] for w in selected)),
@@ -209,6 +221,7 @@ def compile_story(out, story, decision_file=None):
         story["sources"] == {n: r["sha256"] for n, r in files.items()},
         "wrong source manifest",
     )
+    default_rate = speed(story.get("narration_speed", DEFAULT_SPEED))
     selected = []
     pool = used = frame = 0
     beats = []
@@ -265,8 +278,13 @@ def compile_story(out, story, decision_file=None):
                 and e <= t["safe_until"] <= files[name]["duration"],
                 "unverified voice boundary",
             )
+            removed = t.get("remove_words", [])
+            skipped = {i for item in removed for i in range(*item["words"])}
+            removed_duration = sum(transcripts[name][j - 1][1] - transcripts[name][i][0]
+                                   for item in removed for i, j in [item["words"]])
             spoken = " ".join(
-                w for x, y, w in transcripts[name] if x < e + 0.1 and y > a
+                w for i, (x, y, w) in enumerate(transcripts[name])
+                if x < e + 0.1 and y > a and i not in skipped
             )
             tokens = lambda text: re.findall(r"\w+", text.casefold())
             score = SequenceMatcher(None, tokens(t["text"]), tokens(spoken)).ratio()
@@ -275,7 +293,7 @@ def compile_story(out, story, decision_file=None):
                 "voice does not match transcript: " + t["text"],
             )
             selected.append((t, bool(group.get("omit"))))
-            pool += e - a
+            pool += e - a - removed_duration
             require(
                 not any(a < y and e > x for x, y in ranges.setdefault(name, [])),
                 "reused VO",
@@ -290,8 +308,17 @@ def compile_story(out, story, decision_file=None):
                 quiet + 0.06 <= t["safe_until"],
                 f"{key}: pause crosses next word ({quiet}, {e})",
             )
-            check_spoken(transcripts[name], a, quiet)
-            used += e - a
+            edits = removal_cuts(db[name], transcripts[name], removed)
+            # Every retained spoken span must pass the same audio-source review.
+            kept = [a] + [p for pair in edits for p in pair] + [quiet]
+            for left, right in zip(kept[::2], kept[1::2]):
+                check_spoken(transcripts[name], left, right)
+            rate = speed(t.get("speed", default_rate))
+            word_list = [w for i, w in enumerate(transcripts[name]) if w[0] >= a and w[1] <= e and i not in skipped]
+            gaps = quiet_gaps(db[name], word_list, excluded=edits) if t.get("tighten_pauses", True) else []
+            cuts = sorted(edits + gaps)
+            require(type(t.get("tighten_pauses", True)) is bool, "tighten_pauses must be boolean")
+            used += e - a - removed_duration
             lines.append(
                 {
                     "file": name,
@@ -300,12 +327,15 @@ def compile_story(out, story, decision_file=None):
                     "silence": quiet,
                     "safe_until": t["safe_until"],
                     "spoken_end": e,
+                    "speed": rate,
+                    "gap_cuts": cuts,
+                    "removed_words": removed,
                     "at": frame,
                     "text": t["text"],
-                    "cues": list(cues(t, frame / FPS, quiet)),
+                    "cues": list(cues(t, frame / FPS, quiet, cuts, rate)),
                 }
             )
-            frame += math.ceil((quiet + 0.30 - a) * FPS)
+            frame += math.ceil(elapsed(quiet + 0.30, a, cuts, rate) * FPS)
         require(lines, "empty beat " + str(key))
         if not sequence or sequence[-1] != b["phase"]:
             sequence.append(b["phase"])
@@ -393,9 +423,17 @@ def compile_story(out, story, decision_file=None):
             and tone["in"] + tone["duration"] <= r["duration"],
             "invalid room tone",
         )
+    music = None
+    require(type(story.get("instrumental", False)) is bool, "instrumental must be boolean")
+    if story.get("instrumental"):
+        path = out / "instrumental.wav"
+        require(path.is_file() and not path.is_symlink(), "stage approved instrumental.wav outside raw")
+        music = {"path": path.name, "sha256": digest(path)}
     accounting = check_words(story, transcripts, selected)
     plan = {
         "accounting": accounting,
+        "narration_speed": default_rate,
+        "instrumental": music,
         "room_tone": tone,
         "beats": beats,
         "frames": frame,

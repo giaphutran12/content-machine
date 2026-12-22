@@ -26,6 +26,10 @@ class Review(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "retake instruction"):
                 check_spoken(words, 0, len(words))
 
+    def test_hidden_filler(self):
+        with self.assertRaisesRegex(ValueError, "audible filler"):
+            check_spoken([[0, 0.2, "We"], [0.2, 0.4, "um"], [0.4, 0.7, "went."]], 0, 1)
+
     def test_real_question(self):
         self.assertEqual(
             check_spoken([[0.1, 0.9, "Would I do it again?"]], 0, 1),
@@ -39,6 +43,14 @@ class Review(unittest.TestCase):
             check_words(self.story, self.transcripts, [(self.take, True)]),
             {"omitted": 2, "filler": 1},
         )
+
+    def test_reviewed_interior_removal_is_not_double_counted(self):
+        transcript = {"a": [[0, .2, "We"], [.3, .5, "um"], [.65, .9, "went."]]}
+        take = {"file": "a", "words": [0, 3], "start": 0, "end": 1,
+                "remove_words": [{"words": [1, 2], "reason": "filler"}]}
+        self.assertEqual(check_words({}, transcript, [(take, False)]), {"kept": 2, "filler": 1})
+        with self.assertRaisesRegex(ValueError, "double-counted"):
+            check_words({"discarded": [{"file": "a", "words": [1, 2], "reason": "filler"}]}, transcript, [(take, False)])
 
     def test_hole(self):
         with self.assertRaisesRegex(ValueError, "not fully reviewed"):
