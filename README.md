@@ -6,6 +6,8 @@
 Phone clips and one rambling voice memo go in. A finished vlog comes out.<br>
 First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 
+<p align="center"><a href="https://edwardtran.ca/films/content-machine.mp4"><img src="docs/assets/launch-film.jpg" alt="Watch the 43-second launch film" width="100%"></a></p>
+
 <p align="center"><b>If you're an LLM or an agent, read <a href="llm.txt"><code>llm.txt</code></a>.</b></p>
 
 ---
