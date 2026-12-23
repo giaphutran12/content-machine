@@ -3,7 +3,7 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from pacing import DEFAULT_SPEED, elapsed, quiet_gaps, removal_cuts, speed
+from pacing import DEFAULT_SPEED, approved_pauses, check_pauses, elapsed, quiet_gaps, removal_cuts, speed
 from review import check_spoken, check_words
 from sources import digest, load_inventory, np, pcm, read, require
 
@@ -315,9 +315,15 @@ def compile_story(out, story, decision_file=None):
                 check_spoken(transcripts[name], left, right)
             rate = speed(t.get("speed", default_rate))
             word_list = [w for i, w in enumerate(transcripts[name]) if w[0] >= a and w[1] <= e and i not in skipped]
-            gaps = quiet_gaps(db[name], word_list, excluded=edits) if t.get("tighten_pauses", True) else []
-            cuts = sorted(edits + gaps)
             require(type(t.get("tighten_pauses", True)) is bool, "tighten_pauses must be boolean")
+            approved = approved_pauses(word_list, t.get("pause_exceptions", []))
+            protected = [(word_list[i][1], word_list[i + 1][0]) for i in approved]
+            gaps = quiet_gaps(db[name], word_list, excluded=edits + protected) if t.get("tighten_pauses", True) else []
+            cuts = sorted(edits + gaps)
+            try:
+                pause_review = check_pauses(word_list, cuts, rate, approved)
+            except ValueError as exc:
+                raise ValueError(f"{name}: {exc}") from exc
             used += e - a - removed_duration
             lines.append(
                 {
@@ -329,6 +335,7 @@ def compile_story(out, story, decision_file=None):
                     "spoken_end": e,
                     "speed": rate,
                     "gap_cuts": cuts,
+                    "pause_review": pause_review,
                     "removed_words": removed,
                     "at": frame,
                     "text": t["text"],

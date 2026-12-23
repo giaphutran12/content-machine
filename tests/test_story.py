@@ -145,6 +145,29 @@ class Compiler(unittest.TestCase):
         self.assertEqual(plan["used"], plan["pool"])
         self.assertEqual(plan["beats"][0]["lines"][0]["text"], "We went home.")
 
+    def test_compiler_refuses_unresolved_gap_and_records_deliberate_exception(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from sources import read, save
+        path = Path(self.tmp.name) / "words" / "a.json"
+        transcript = read(path)
+        transcript["words"][:3] = [[.1, .2, "We"], [.7, .8, "went"], [.8, 1.0, "home."]]
+        save(path, transcript)
+        db = np.full(2000, -65.0)
+        db[:100] = -12
+        take = self.s["beats"][0]["thoughts"][0]["takes"][0]
+        with patch("story.levels", return_value=db):
+            with self.assertRaisesRegex(ValueError, "n.wav: unresolved narration gap"):
+                self.compile()
+            take["tighten_pauses"] = False
+            with self.assertRaisesRegex(ValueError, "n.wav: unresolved narration gap"):
+                self.compile()
+            take["pause_exceptions"] = [{"after_word": 0, "reason": "intentional breath"}]
+            line = self.compile()["beats"][0]["lines"][0]
+            self.assertEqual(line["gap_cuts"], [])
+            self.assertEqual(line["pause_review"][0]["finished_seconds"], .4)
+            self.assertEqual(line["pause_review"][0]["reason"], "intentional breath")
+
     def test_narration_speed_override_does_not_change_source_coverage(self):
         default = self.compile()
         self.s["narration_speed"] = 1

@@ -235,6 +235,11 @@ def deliver(folder, plan, shots, cues):
             report.append(
                 f"* {line['at'] / 30:.2f} · {line['file']} {line['start']:.2f} to {line['end']:.2f} · {line['speed']:g}x; {len(line['gap_cuts'])} measured trims (including {len(line['removed_words'])} reviewed speech removals) · {line['text']}"
             )
+            for pause in line.get("pause_review", []):
+                report.append(
+                    f"  * Retained pause {pause['source_start']:.3f}–{pause['source_end']:.3f}s source, "
+                    f"{pause['finished_seconds']:.3f}s finished: {pause['reason']}"
+                )
         for a, stop, text in b.get("live_cues", []):
             report.append(f"* {a:.2f} to {stop:.2f} · Live sound · {text}")
         for s in b["shots"]:

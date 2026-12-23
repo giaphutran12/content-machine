@@ -26,7 +26,7 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-66 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+71 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 
@@ -84,7 +84,7 @@ Speech-to-text timings run early, so editors that cut on them chop the last syll
 
 ### Keeps the pace without changing your voice
 
-Narration defaults to 1.25×, with pitch preserved. A planner can set individual takes to 1.0–1.5× and preserve deliberate pauses. Excess quiet between transcript words is shortened only where actual waveform measurements confirm quiet; explicitly reviewed filler and unnecessary repeats can be removed within a take only at measured safe joins. Native dialogue and important reactions stay at normal speed. The same timing map drives narration, captions and picture. Listen back before calling any cut ready.
+Narration defaults to 1.25×, with pitch preserved. A planner can set individual takes to 1.0–1.5× and preserve deliberate pauses. Excess quiet between transcript words is shortened only where actual waveform measurements confirm quiet; ordinary finished gaps over 0.30 s must be resolved or explicitly preserved for a reviewed reason; explicitly reviewed filler and unnecessary repeats can be removed within a take only at measured safe joins. Native dialogue and important reactions stay at normal speed. The same timing map drives narration, captions and picture. Listen back before calling any cut ready.
 
 ### Fills the frame
 
