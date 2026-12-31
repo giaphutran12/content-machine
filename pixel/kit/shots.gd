@@ -28,9 +28,11 @@ func follow(who: PixelActor, seconds := 1.3) -> void:
 	shot.follow_mode = PhantomCamera3D.FollowMode.SIMPLE
 	shot.follow_target = who
 	shot.follow_offset = offset
-	shot.follow_damping = true
 	shot.follow_damping_value = Vector3(0.5, 0.5, 0.5)
-	shot.teleport_position()  # start in place, not drifting in from the middle of the world
+	# Smoothing starts a moment later, so the shot opens in place instead of drifting in.
+	get_tree().create_timer(0.1).timeout.connect(func() -> void:
+		if is_instance_valid(shot):
+			shot.follow_damping = true)
 
 
 ## Everyone in the conversation, with room for the bubble.
@@ -76,9 +78,9 @@ func _start(at: Vector3, seconds: float) -> PhantomCamera3D:
 	move.duration = seconds
 	move.transition = PhantomCameraTween.TransitionType.SINE
 	shot.tween_resource = move
-	add_child(shot)
 	shot.position = at
 	shot.rotation_degrees.x = TILT
+	add_child(shot)
 	shot.priority = _turn
 	if _current != null:
 		get_tree().create_timer(seconds + 0.5).timeout.connect(_current.queue_free)
