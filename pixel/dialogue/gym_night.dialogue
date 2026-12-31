@@ -1,0 +1,17 @@
+~ arrive
+
+Coach: You're late.
+Fighter: The rain. Half the street is under water.
+Coach: The rain doesn't throw punches. [#close]
+- I'm ready. => ready
+- Five minutes, coach. => rest
+
+~ ready
+
+Coach: Then hands up. Mưa kệ mưa. [#close]
+=> END
+
+~ rest
+
+Coach: Take your five. The pads aren't going anywhere.
+=> END

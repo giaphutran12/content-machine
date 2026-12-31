@@ -1,0 +1,72 @@
+{
+  "place": "gym",
+  "weather": "rain",
+  "cast": [
+    {
+      "name": "Coach",
+      "sheet": "coach",
+      "at": -0.9,
+      "faces": "right"
+    },
+    {
+      "name": "Fighter",
+      "sheet": "fighter",
+      "at": 5.6,
+      "faces": "left"
+    }
+  ],
+  "steps": [
+    {
+      "do": "walk",
+      "who": "Fighter",
+      "to": 0.35,
+      "shot": "follow"
+    },
+    {
+      "do": "say",
+      "who": "Coach",
+      "text": "You're late.",
+      "shot": "talk"
+    },
+    {
+      "do": "say",
+      "who": "Fighter",
+      "text": "The rain. Half the street is under water."
+    },
+    {
+      "do": "say",
+      "who": "Coach",
+      "text": "The rain doesn't throw punches.",
+      "shot": "close"
+    },
+    {
+      "do": "act",
+      "who": "Coach",
+      "move": "pads",
+      "seconds": 0.6,
+      "shot": "talk"
+    },
+    {
+      "do": "act",
+      "who": "Fighter",
+      "move": "jab"
+    },
+    {
+      "do": "act",
+      "who": "Fighter",
+      "move": "jab"
+    },
+    {
+      "do": "act",
+      "who": "Fighter",
+      "move": "cross",
+      "seconds": 0.7
+    },
+    {
+      "do": "say",
+      "who": "Coach",
+      "text": "Trễ mà đấm được vậy là được.",
+      "shot": "close"
+    }
+  ]
+}

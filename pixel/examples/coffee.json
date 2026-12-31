@@ -1,0 +1,55 @@
+{
+  "place": "cafe",
+  "weather": "rain",
+  "sign": "CÀ PHÊ ĐÊM",
+  "cast": [
+    {
+      "name": "Auntie",
+      "sheet": "auntie",
+      "at": -0.6,
+      "faces": "right"
+    },
+    {
+      "name": "Me",
+      "look": {
+        "top": "#2f5d8a",
+        "hair": "short",
+        "legs": "trousers",
+        "legs_color": "#2b2d38",
+        "skin": "tan"
+      },
+      "at": 5.2,
+      "faces": "left"
+    }
+  ],
+  "steps": [
+    {
+      "do": "run",
+      "who": "Me",
+      "to": 0.75,
+      "shot": "follow"
+    },
+    {
+      "do": "say",
+      "who": "Auntie",
+      "text": "Ướt hết rồi con ơi!",
+      "shot": "talk"
+    },
+    {
+      "do": "act",
+      "who": "Me",
+      "move": "wave"
+    },
+    {
+      "do": "say",
+      "who": "Me",
+      "text": "One iced coffee. And maybe a towel."
+    },
+    {
+      "do": "say",
+      "who": "Auntie",
+      "text": "The coffee is ten thousand. The towel is free.",
+      "shot": "close"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "fighter": {
+    "top": "#8e2d2b",
+    "hood": true,
+    "legs": "shorts",
+    "legs_color": "#3a4152",
+    "hands": "wraps"
+  },
+  "coach": {
+    "build": "stout",
+    "hair": "thin",
+    "hair_color": "#9b9b9d",
+    "hat": "cap",
+    "top": "#4a5f4a",
+    "legs_color": "#4d433e",
+    "shoes": "#3a3230",
+    "hands": "pads",
+    "cigarette": true
+  },
+  "auntie": {
+    "hair": "long",
+    "hat": "conical",
+    "hat_color": "#c9ab74",
+    "top": "#7a5a94",
+    "legs_color": "#2c2f3d",
+    "shoes": "#6b4a3a"
+  }
+}

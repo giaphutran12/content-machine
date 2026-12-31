@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bp2cgb4ly0foc"
+path="res://.godot/imported/gym_night.dialogue-d142035205008acdbcb85336f7ededf0.tres"
+
+[deps]
+
+source_file="res://dialogue/gym_night.dialogue"
+dest_files=["res://.godot/imported/gym_night.dialogue-d142035205008acdbcb85336f7ededf0.tres"]
+
+[params]
+
+defaults=true
