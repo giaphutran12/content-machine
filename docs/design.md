@@ -66,7 +66,13 @@ For a person drawn in code, his [anime-pilot](https://github.com/andrewtdiz/anim
 
 ## Time
 
-TIMES
+Full size, one shape:
+
+| | M5 MacBook | Linux, no graphics card |
+|---|---|---|
+| `poster`, `carousel`, `thumbnail` | seconds | seconds |
+| `app` (7 s), `chart` (9 s) | 8 to 11 s | about 2 s for each second of film, measured at half size |
+| `meadow` (12 s) | 31 to 37 s | too slow: one half-size picture took 74 s. Make pictures of it there, and films on a machine with a graphics card. |
 
 ## Not yet
 
