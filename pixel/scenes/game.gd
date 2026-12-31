@@ -134,7 +134,7 @@ func _on_fighter_event(event: StringName) -> void:
 		target.play(&"catch" if target == coach else &"hit", true)
 		target.flash()
 		shots.shake()
-			return
+		return
 
 
 func _talk(cue: String) -> void:

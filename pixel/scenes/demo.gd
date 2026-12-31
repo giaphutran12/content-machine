@@ -44,6 +44,11 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func _process(delta: float) -> void:
+	if not DisplayServer.window_can_draw():  # covered by another window
+		RenderingServer.force_draw(false, delta)
+
+
 func _line(label: String) -> void:
 	while game.bubble.is_typing():
 		await _wait(0.05)
