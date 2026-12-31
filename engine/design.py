@@ -112,7 +112,6 @@ class Stage:
         self.page.route(lambda url: not url.startswith((address, "data:", "blob:")), self._outside)
         self.page.add_init_script(path=str(Path(__file__).with_name("design-page.js")))
         self.page.goto(f"{address}/{page}?shape={shape}", wait_until="commit")
-        self.page.evaluate("shape => { document.documentElement.dataset.shape = shape; }", shape)
         self._waited("studio.ready()", 180)
         self.page.evaluate("studio.go(0)")
         self.eye = self.context.new_cdp_session(self.page)

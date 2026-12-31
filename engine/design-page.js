@@ -4,6 +4,11 @@
     const timers = new Map(), born = new Map();
     let now = 0, next = 1, frames = [], seed = 7;
 
+    // The page learns its shape as soon as it has a root, before any of its own scripts run.
+    const shape = new URLSearchParams(location.search).get("shape");
+    const tell = () => { if (document.documentElement && shape) { document.documentElement.dataset.shape = shape; return true; } return false; };
+    if (!tell()) { new MutationObserver((_, watch) => { if (tell()) { watch.disconnect(); } }).observe(document, { childList: true }); }
+
     Date.now = () => 1767225600000 + now;
     performance.now = () => now;
     // The same "random" numbers every time.

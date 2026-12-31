@@ -12,6 +12,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/design-smoke.XXXXXX")
 ffmpeg -v error -y -f lavfi -i "color=0x35536b:s=1280x720:r=30:d=5" -f lavfi -i "sine=330:d=5" -shortest "$work/clip.mp4"
 ./vlog-cut design name-tag --to "$work/out" --shape 9x16 --draft --over "$work/clip.mp4"
 test -f "$work/out/carousel_4x5.pdf"
+# A page must know its shape from the start, however slow the computer is.
+for try in 1 2 3 4 5 6 7 8; do ./vlog-cut design carousel --to "$work/again" >/dev/null; done
 
 # The whole 3D world, one picture of it.
 mkdir "$work/world"
