@@ -1,0 +1,11 @@
+/* Every starter begins here: two open fonts that also know Vietnamese, and a frame of the right size. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/BricolageGrotesque.ttf"); font-weight: 200 800; font-stretch: 75% 100%; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("fonts/BeVietnamPro-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("fonts/BeVietnamPro-Bold.ttf"); font-weight: 700; }
+:root { --w: 1080px; --h: 1350px; }
+:root[data-shape="9x16"] { --h: 1920px; }
+:root[data-shape="16x9"] { --w: 1920px; --h: 1080px; }
+:root[data-shape="1x1"] { --h: 1080px; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+body { position: relative; width: var(--w); height: var(--h); overflow: hidden; font: 500 40px/1.35 "Be Vietnam Pro"; -webkit-font-smoothing: antialiased; }
+.slide { position: relative; width: var(--w); height: var(--h); overflow: hidden; }

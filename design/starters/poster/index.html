@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-shapes="4x5 9x16">
+<meta charset="utf-8">
+<title>Poster: one picture, one line</title>
+<link rel="stylesheet" href="/kit/base.css">
+<script src="/kit/base.js"></script>
+<style>
+    :root { --sky: #1a7dc4; }
+    body { background: var(--sky); color: #fff; }
+    /* The sky of the picture melts into the paper, so the title gets a calm place of its own. */
+    img { position: absolute; left: 0; bottom: 0; width: 100%; mask: linear-gradient(transparent 26%, #000 46%); }
+    [data-shape="4x5"] img { bottom: -250px; }
+    [data-shape="9x16"] img { width: 128%; left: -8%; }
+    h1 { position: absolute; left: 64px; top: 56px; font: 800 268px/0.84 "Bricolage Grotesque"; letter-spacing: -0.045em; }
+    p { position: absolute; right: 72px; top: 96px; text-align: right; font: 700 34px/1.35 "Be Vietnam Pro"; }
+    [data-shape="9x16"] h1 { top: 150px; font-size: 290px; } [data-shape="9x16"] p { top: auto; right: auto; left: 76px; top: 700px; text-align: left; font-size: 40px; }
+</style>
+<img src="meadow.jpg" alt="A meadow with a golden tree">
+<h1>go<br>outside</h1>
+<p>Open air painting<br>Sundays, 8 am</p>
+</html>

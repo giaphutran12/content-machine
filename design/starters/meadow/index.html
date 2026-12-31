@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-seconds="12" data-shapes="9x16 4x5 16x9" data-loudness="-18" data-wait>
+<meta charset="utf-8">
+<title>Meadow: a world made of code</title>
+<link rel="stylesheet" href="/kit/base.css">
+<script src="/kit/base.js"></script>
+<style>
+    #world { position: absolute; inset: 0; }
+    #world canvas { display: block; }
+    h1 {
+        position: absolute; inset: 17% 0 auto; padding-inline: 10%; text-align: center; color: #fff;
+        font: 600 116px/1 "Bricolage Grotesque"; letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 2px 28px rgb(16 58 110 / 0.55);
+        animation: rise 0.9s 6.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    [data-shape="16x9"] h1 { inset: 9% 0 auto; font-size: 124px; }
+    [data-shape="4x5"] h1 { inset: 9% 0 auto; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+</style>
+<script type="importmap">{ "imports": { "three": "/kit/three/three.module.js", "three/addons/": "/kit/three/addons/" } }</script>
+
+<div id="world"></div>
+<h1>every leaf is code</h1>
+
+<audio src="/kit/meadow/assets/audio/wind.flac" data-volume="0.10"></audio>
+<audio src="/kit/meadow/assets/audio/awaken.flac" data-at="0.75" data-volume="0.8"></audio>
+<audio src="/kit/meadow/assets/audio/birds.flac" data-at="2.4" data-volume="0.34"></audio>
+
+<script type="module">
+    import { draw, openMeadow } from "/kit/meadow/meadow.js";
+
+    const tall = innerHeight > innerWidth;
+    openMeadow(document.querySelector("#world"));
+
+    // Where the camera is at a few moments; between them it glides.
+    const PATH = [
+        { at: 0, x: 0.4, z: 19.0, high: 3.9, turn: 0.06, tilt: -0.05 },
+        { at: 3.5, x: 0.2, z: 18.0, high: 3.4, turn: 0.05, tilt: 0.0 },
+        { at: 12, x: -2.4, z: 13.2, high: 1.7, turn: -0.08, tilt: 0.1 },
+    ];
+    const glide = (t) => t * t * (3 - 2 * t);
+    function where(seconds) {
+        const i = Math.max(1, PATH.findIndex((p) => p.at >= seconds)), a = PATH[i - 1], b = PATH[i], k = glide(Math.min(1, (seconds - a.at) / (b.at - a.at)));
+        return Object.fromEntries(Object.keys(a).map((name) => [name, a[name] + (b[name] - a[name]) * k]));
+    }
+
+    let last = performance.now();
+    requestAnimationFrame(function frame(now) {
+        draw({ ...where(now / 1000 % 12), lens: tall ? 64 : 50 }, Math.min(0.05, (now - last) / 1000));
+        last = now;
+        requestAnimationFrame(frame);
+    });
+    delete document.documentElement.dataset.wait;
+</script>
+</html>

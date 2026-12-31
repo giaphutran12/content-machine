@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything Content Machine needs, in one go: Python packages, the cut-out model and the pixel engine.
+# Everything Content Machine needs, in one go: Python packages, the cut-out model, the pixel engine and the drawing browser.
 set -eu
 cd "$(dirname "$0")/.."
 missing=""
@@ -13,5 +13,8 @@ fi
 uv pip install -q --python .venv/bin/python -r requirements.txt
 sh scripts/get-matte-model.sh
 sh scripts/get-pixel-engine.sh
-command -v codex >/dev/null || echo "Vlogs also need the Codex CLI, signed in with ChatGPT. Pixel scenes do not."
-echo "Ready. Try: ./vlog-cut pixel pixel/examples/late.json --to my-first-scene --shape 16x9"
+# The browser that draws designs. It has no window. On Linux it also needs a few system libraries.
+if ! .venv/bin/playwright install chromium --only-shell; then echo "The drawing browser could not be downloaded." >&2; exit 1; fi
+if [ "$(uname -s)" = Linux ]; then .venv/bin/playwright install-deps chromium || echo "Run this once as an administrator: .venv/bin/playwright install-deps chromium" >&2; fi
+command -v codex >/dev/null || echo "Vlogs also need the Codex CLI, signed in with ChatGPT. Pixel scenes and designs do not."
+echo "Ready. Try: ./vlog-cut design meadow --to my-first-design --shape 16x9"
