@@ -20,6 +20,6 @@ JSON
 "$pkg/vlog-cut" pixel "$base/scene.json" --to "$base/film" --draft
 for shape in 4x5 9x16 16x9; do
   loud=$(ffmpeg -nostdin -i "$base/film/pixel_$shape.mp4" -af ebur128 -f null - 2>&1 | sed -n 's/^ *I: *\(-[0-9.]*\) LUFS.*/\1/p' | tail -1)
-  python3 -c 'import sys; v=float(sys.argv[1]); print(sys.argv[2], v, "LUFS"); sys.exit(not -17 <= v <= -12)' "$loud" "$shape"
+  python3 -c 'import sys; v=float(sys.argv[1]); print(sys.argv[2], v, "LUFS"); sys.exit(not -15 <= v <= -13)' "$loud" "$shape"
 done
 echo "Pixel smoke passed"

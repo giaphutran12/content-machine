@@ -25,7 +25,7 @@ Write a few lines, and Content Machine turns them into a lit pixel-art scene in 
 ./vlog-cut pixel pixel/examples/late.json --to my-scene
 ```
 
-- **Free and local.** No image model, no account, no graphics card needed.
+- **Free and local.** No image model, no account, no graphics card needed. It renders in the background while you keep working.
 - **Your voice, if you want it.** Give each line a recording and the bubbles follow it.
 - **Also a game.** The same folder opens in Godot, and you can walk around in it.
 
@@ -42,7 +42,7 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-71 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+104 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 

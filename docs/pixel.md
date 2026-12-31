@@ -8,6 +8,10 @@ sh scripts/setup.sh                                                      # once
 ./vlog-cut pixel pixel/examples/late.json --to late-final                # 4:5, 9:16 and 16:9
 ```
 
+Time to render one shape at full size, measured on an 18 and a 13 second scene: about 1.5 times the film's length on an M5 MacBook, about 10 times on a Linux machine with no graphics card. The first run adds a few seconds.
+
+On a Mac it works in the background: no window, no Dock icon, nothing takes your keyboard. That needs Apple's command line tools (`xcode-select --install`); without them it still renders, in plain view.
+
 ## The scene file
 
 ```json

@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from PIL import ImageFont
-from sources import digest, read, require, save
+from sources import digest, ff, read, require, save
 
 HOME = Path(__file__).resolve().parent.parent / "pixel"
 FONT = HOME / "assets/fonts/VT323.ttf"
@@ -255,26 +255,47 @@ def record(scene_file, shape, work, log, size):
     return raw, read(times)
 
 
-def finish(raw, times, scene, target):
-    """Adds rain and the voices, then reads the file back."""
-    length, spoken = times["seconds"], times["spoken"]
-    voices = [(s["at"], scene["steps"][int(s["step"])].get("voice")) for s in spoken]
+def loudness(path):
+    seen = subprocess.run(["ffmpeg", "-nostdin", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    summary = seen[seen.rindex("Summary:"):]
+    return float(summary.split("I:")[1].split()[0]), float(summary.split("Peak:")[1].split()[0])
+
+
+def sound(times, scene, mix):
+    """Rain under the voices. With voices the film is mastered to -14 LUFS; rain alone stays quiet."""
+    length = times["seconds"]
+    voices = [(s["at"], scene["steps"][int(s["step"])].get("voice")) for s in times["spoken"]]
     voices = [(at, path) for at, path in voices if path]
     rain = "0.05" if scene["weather"] == "rain" else "0.008"
-    inputs = ["-i", raw, "-f", "lavfi", "-t", length, "-i", f"anoisesrc=color=pink:amplitude={rain}:sample_rate=48000:seed=7"]
-    graph = [f"[1:a]highpass=f=350,lowpass=f=6500,afade=t=in:d=0.4,afade=t=out:st={max(0, length - 0.8):.3f}:d=0.8[bed]"]
-    for i, (at, path) in enumerate(voices):
+    inputs = ["-f", "lavfi", "-t", length, "-i", f"anoisesrc=color=pink:amplitude={rain}:sample_rate=48000:seed=7"]
+    graph = [f"[0:a]highpass=f=350,lowpass=f=6500,afade=t=in:d=0.4,afade=t=out:st={max(0, length - 0.8):.3f}:d=0.8[bed]"]
+    for i, (at, path) in enumerate(voices, 1):
         inputs += ["-i", path]
-        graph.append(f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=mono,adelay={round(at * 1000)}[v{i}]")
-    if voices:
-        names = "".join(f"[v{i}]" for i in range(len(voices)))
-        graph.append(f"[bed]{names}amix=inputs={len(voices) + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=9[a]")
-    else:
-        graph.append("[bed]anull[a]")
-    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *map(str, inputs), "-filter_complex", ";".join(graph),
-                    "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "medium",
-                    "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-                    "-ac", "2", "-shortest", "-movflags", "+faststart", str(target)], check=True)
+        graph.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,adelay={round(at * 1000)}[v{i}]")
+    names = "".join(f"[v{i}]" for i in range(1, len(voices) + 1))
+    graph.append(f"[bed]{names}amix=inputs={len(voices) + 1}:normalize=0:duration=first[a]")
+    ff(*inputs, "-filter_complex", ";".join(graph), "-map", "[a]", "-ac", "2", "-c:a", "pcm_f32le", mix)
+    if not voices:
+        return False
+    for _ in range(3):  # the limiter takes a little back, so measure and correct again
+        level, _peak = loudness(mix)
+        if abs(level + 14) < 0.3:
+            break
+        louder = mix.with_suffix(".next.wav")
+        ff("-i", mix, "-af", f"volume={-14 - level:.2f}dB,alimiter=limit=0.8:level=false", "-c:a", "pcm_f32le", louder)
+        louder.replace(mix)
+    return True
+
+
+def finish(raw, times, scene, target):
+    """Adds the sound, then reads the file back."""
+    length, mix = times["seconds"], raw.with_suffix(".wav")
+    voiced = sound(times, scene, mix)
+    ff("-i", raw, "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+       "-pix_fmt", "yuv420p", "-r", FPS, "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", target)
+    if voiced:
+        level, peak = loudness(target)
+        require(abs(level + 14) <= 1 and peak <= -1, f"{target.name} came out at {level} LUFS, peak {peak} dB")
     require(abs(seconds_of(target) - length) < 0.35, f"{target.name} is the wrong length")
     faults = subprocess.run(["ffmpeg", "-nostdin", "-i", str(target), "-vf", "blackdetect=d=0.3:pix_th=0.04,freezedetect=n=0.0002:d=0.7",
                              "-an", "-f", "null", "-"], capture_output=True, text=True).stderr
