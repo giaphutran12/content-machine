@@ -15,6 +15,22 @@ First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 **In:** a folder of raw phone clips and photos, plus one voice memo, retakes and all.<br>
 **Out:** a 4:5 video for LinkedIn and Instagram, a 9:16 video for TikTok, Reels and Shorts, a Premiere timeline, subtitles, and an `EDIT.md` explaining every cut.
 
+## No footage of the moment? Play it in pixels
+
+<img src="docs/assets/pixel-scene.webp" alt="A fighter walks through the rain to a boxing gym, talks to the coach and hits the pads, in pixel art with real light" width="100%">
+
+Write a few lines, and Content Machine turns them into a lit pixel-art scene in 4:5, 9:16 and 16:9. Describe yourself and you're in it.
+
+```sh
+./vlog-cut pixel pixel/examples/late.json --to my-scene
+```
+
+- **Free and local.** No image model, no account, no graphics card needed. It renders in the background while you keep working.
+- **Your voice, if you want it.** Give each line a recording and the bubbles follow it.
+- **Also a game.** The same folder opens in Godot, and you can walk around in it.
+
+[How to write a scene](docs/pixel.md)
+
 ## The rules are code, not a prompt
 
 <img src="docs/assets/rules-as-code.png" alt="Eight of the rules, each with the STOP message it raises and the line of code that enforces it" width="100%">
@@ -26,7 +42,7 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-71 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+104 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 
@@ -116,10 +132,11 @@ Approved native sound is preserved and ducked under your voice. For an intended 
 
 ```sh
 git clone https://github.com/giaphutran12/content-machine && cd content-machine
-uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
-sh scripts/smoke.sh
+sh scripts/setup.sh
 ```
 
-To run it on a Dot, paste the setup block from [`llm.txt`](llm.txt) into the Dot. It covers provisioning, the exact run command, and what the agent may never do.
+Then open the folder in Claude Code or Codex and say what you want: "cut this trip into a vlog" or "make a pixel scene of the night we met".
+
+No laptop with you? To run it on a Dot, paste the setup block from [`llm.txt`](llm.txt) into the Dot. It covers provisioning, the exact run command, and what the agent may never do.
 
 MIT licensed.

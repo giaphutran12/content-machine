@@ -1,0 +1,36 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  linux-without-a-graphics-card:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: sh scripts/setup.sh
+      - run: PYTHONPATH=engine .venv/bin/python -B -m unittest discover -s tests -t tests
+      - run: sh scripts/smoke-pixel.sh
+      - name: Full-size film, timed
+        run: time ./vlog-cut pixel pixel/examples/coffee.json --to out/film --shape 9x16
+      - name: Play the game by itself
+        run: |
+          mkdir -p out/game
+          timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" ~/.cache/content-machine/godot-4.8/godot --path pixel --resolution 640x360 -- --demo --stills="$PWD/out/game" 2>&1 | tee out/game.log
+          ! grep -q "SCRIPT ERROR" out/game.log
+          test -f out/game/9-bag.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pixel
+          path: |
+            out
+            pixel-godot.log
+          retention-days: 7

@@ -16,3 +16,7 @@ Draft-*/
 *.wav
 *.heic
 *.HEIC
+
+# Pixel scenes
+pixel/.godot/
+pixel-godot.log

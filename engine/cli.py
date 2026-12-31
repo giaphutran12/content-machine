@@ -83,23 +83,32 @@ def main():
             "export",
             "verify",
             "learn",
+            "pixel",
         ],
     )
     ap.add_argument(
         "path",
         type=Path,
-        help="raw folder, plan.json, completed package (verify), or finished videos / default (learn)",
+        help="raw folder, plan.json, completed package (verify), or finished videos / default (learn), or scene.json (pixel)",
     )
     ap.add_argument(
         "--expect", type=int, help="independent inbox count including narration"
     )
-    ap.add_argument("--to", type=Path, help="new package folder for export")
+    ap.add_argument("--to", type=Path, help="new folder for export or pixel")
+    ap.add_argument("--shape", choices=["4x5", "9x16", "16x9"], help="pixel: only this shape")
+    ap.add_argument("--draft", action="store_true", help="pixel: half size, for a quick look")
     args = ap.parse_args()
     cmd, path, out = args.command, args.path.resolve(), Path.cwd()
     if cmd != "inventory" and args.expect is not None:
         ap.error("--expect only applies to inventory")
-    if (cmd == "export") != bool(args.to):
-        ap.error("export requires --to, other commands do not take it")
+    if (cmd in ("export", "pixel")) != bool(args.to):
+        ap.error("export and pixel require --to, other commands do not take it")
+    if cmd != "pixel" and (args.shape or args.draft):
+        ap.error("--shape and --draft only apply to pixel")
+    if cmd == "pixel":
+        from pixel import SHAPES, make
+
+        return make(path, args.to.resolve(), [args.shape] if args.shape else list(SHAPES), args.draft)
     if cmd == "learn":
         from taste import learn, use_default
 
