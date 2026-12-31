@@ -15,6 +15,27 @@ First cut in about 30 minutes on a Dot. Each revision in under 15.</p>
 **In:** a folder of raw phone clips and photos, plus one voice memo, retakes and all.<br>
 **Out:** a 4:5 video for LinkedIn and Instagram, a 9:16 video for TikTok, Reels and Shorts, a Premiere timeline, subtitles, and an `EDIT.md` explaining every cut.
 
+## Posters, carousels, promos and whole worlds, from one command
+
+<img src="docs/assets/meadow.webp" alt="A gray test arena bursts into a painted 3D meadow with trees, flowers and a waterfall" width="100%">
+
+Your agent writes a page. Content Machine turns it into finished pictures, a LinkedIn PDF or a film, in 4:5, 9:16, 16:9 and square.
+
+```sh
+./vlog-cut design meadow --to out          # the film above
+./vlog-cut starter poster --to my-poster   # or start from one of these and change it
+```
+
+<img src="docs/assets/designs.png" alt="A poster, two carousel slides, an app promo and a chart film" width="100%">
+
+- **Seven starters:** 3D world, poster, carousel, thumbnail, chart film, app promo, and a name tag that goes over your own clip.
+- **It refuses bad design.** Words that are cut off, too small, too pale, gone before you can read them or hidden behind an app's buttons stop the export, with the reason.
+- **No Blender, no game engine, no image model.** The page is plain HTML and three.js, so any coding agent can write one.
+
+The meadow is by [Andrew DiZenzo](https://github.com/andrewtdiz/anime-meadow) (MIT), moved here from Clay Engine to plain three.js.
+
+[How to make a design](docs/design.md)
+
 ## No footage of the moment? Play it in pixels
 
 <img src="docs/assets/pixel-scene.webp" alt="A fighter walks through the rain to a boxing gym, talks to the coach and hits the pads, in pixel art with real light" width="100%">
@@ -42,7 +63,7 @@ Most AI video tools ask a model to "edit nicely" and hope. Content Machine works
 - **One failure stops everything.** You get `vlog-cut STOP: <reason>` and no video. The planner has to fix the plan. Nobody gets to lower a threshold to push a draft out.
 - **The checks read the media, not the model's claims.** Subtitle position comes from the pixels actually drawn, cut points from the actual waveform, loudness from the encoded file. A planner can't hide a retake by tidying the subtitle text, because the audio gets scanned too.
 
-104 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
+114 unit tests cover these rules, and `scripts/smoke.sh` runs every stage end to end on synthetic media. The full rule list, linked line by line, is in [`llm.txt`](llm.txt).
 
 ## See it: the Pleiku cut
 

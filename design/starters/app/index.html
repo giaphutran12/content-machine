@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-seconds="7" data-shapes="4x5 9x16 16x9">
+<meta charset="utf-8">
+<title>App promo: your screen on a phone that turns</title>
+<link rel="stylesheet" href="/kit/base.css">
+<script src="/kit/base.js"></script>
+<style>
+    :root { --ground: #dfe9e4; --ink: #10241f; --sea: #0f6b5c; }
+    body { background: var(--ground); color: var(--ink); perspective: 2600px; }
+    h1 { position: absolute; left: 80px; top: 90px; width: 900px; font: 800 132px/0.94 "Bricolage Grotesque"; letter-spacing: -0.035em; }
+    h1 span { display: block; animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; } h1 span + span { animation-delay: 0.14s; }
+    .phone { position: absolute; left: 50%; top: 430px; width: 560px; aspect-ratio: 9 / 19.3; margin-left: -280px; padding: 16px; border-radius: 82px; background: #0b1512; box-shadow: 0 60px 90px -30px rgb(16 36 31 / 0.45);
+        animation: arrive 1.5s 0.35s cubic-bezier(0.16, 0.9, 0.2, 1) both, turn 5.2s 1.85s ease-in-out both; }
+    /* Put a picture of your own app here: <img class="screen" src="my-app.png">. */
+    .screen { position: relative; display: block; width: 100%; height: 100%; border-radius: 68px; overflow: hidden; background: #f7fbf8; }
+    .screen svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; }
+    .screen strong { position: absolute; left: 42px; top: 150px; font: 700 118px/1 "Be Vietnam Pro"; letter-spacing: -0.05em; color: var(--sea); font-variant-numeric: tabular-nums; }
+    .screen span { position: absolute; left: 46px; top: 92px; font: 700 34px "Be Vietnam Pro"; }
+    [data-shape="9x16"] h1 { left: 100px; top: 300px; width: 860px; } [data-shape="9x16"] .phone { top: 660px; width: 660px; margin-left: -330px; }
+    [data-shape="16x9"] h1 { left: 120px; top: 380px; font-size: 156px; } [data-shape="16x9"] .phone { left: auto; right: 210px; top: 110px; width: 580px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+    @keyframes arrive { from { opacity: 0; transform: translateY(420px) rotateX(38deg) rotateY(-34deg); } to { transform: rotateX(10deg) rotateY(-20deg) rotateZ(3deg); } }
+    @keyframes turn { from { transform: rotateX(10deg) rotateY(-20deg) rotateZ(3deg); } to { transform: rotateX(5deg) rotateY(14deg) rotateZ(-2deg); } }
+</style>
+<h1><span>know when</span><span>the sea turns</span></h1>
+<div class="phone">
+    <div class="screen" data-decor>
+        <span>High tide in</span><strong>2:47</strong>
+        <svg viewBox="0 0 528 700" preserveAspectRatio="none"><path id="back" fill="#8fd0bd"></path><path id="front" fill="#0f6b5c"></path></svg>
+    </div>
+</div>
+<script>
+    const wave = (t, high, size, speed) => { let d = "M0 700"; for (let x = 0; x <= 528; x += 12) { d += `L${x} ${(high + Math.sin(x / 92 + t * speed) * size + Math.sin(x / 41 - t * speed * 0.6) * size * 0.3).toFixed(1)}`; } return d + "L528 700Z"; };
+    requestAnimationFrame(function frame(now) {
+        const t = now / 1000, up = 190 * (1 - Math.pow(1 - Math.min(1, t / 7), 2));
+        document.querySelector("#back").setAttribute("d", wave(t, 290 - up, 24, 1.1));
+        document.querySelector("#front").setAttribute("d", wave(t + 2, 350 - up, 30, 1.5));
+        requestAnimationFrame(frame);
+    });
+</script>
+</html>

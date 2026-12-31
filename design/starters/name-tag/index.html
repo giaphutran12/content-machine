@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-seconds="4" data-shapes="9x16 4x5 16x9" data-over>
+<meta charset="utf-8">
+<title>Name tag: who and where, over your clip</title>
+<link rel="stylesheet" href="/kit/base.css">
+<script src="/kit/base.js"></script>
+<style>
+    .tag { position: absolute; left: 10%; color: #fff; text-shadow: 0 2px 18px rgb(0 0 0 / 0.65), 0 1px 3px rgb(0 0 0 / 0.5); }
+    [data-shape="9x16"] .tag { top: 57%; } [data-shape="4x5"] .tag { top: 53%; left: 7%; } [data-shape="16x9"] .tag { top: 76%; left: 6%; }
+    .tag p { overflow: hidden; }
+    .tag span { display: block; animation: up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both, away 0.35s 3.55s ease-in forwards; }
+    .name { font: 700 68px/1.25 "Be Vietnam Pro"; letter-spacing: -0.02em; } .name span { animation-delay: 0.25s, 3.55s; }
+    .place { font: 500 40px/1.4 "Be Vietnam Pro"; } .place span { animation-delay: 0.37s, 3.55s; }
+    @keyframes up { from { opacity: 0; transform: translateY(60%); } }
+    @keyframes away { to { opacity: 0; } }
+</style>
+<div class="tag">
+    <p class="name"><span>Minh Anh</span></p>
+    <p class="place"><span>Đà Lạt, 5:40 am</span></p>
+</div>
+</html>

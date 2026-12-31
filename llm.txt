@@ -37,9 +37,10 @@ Titles are the one exception to stopping. A title that would hide the wrong thin
 
 This is the main way to run it. Use a Dot when you are away from your computer.
 
-1. `sh scripts/setup.sh` once. It installs the Python packages, the cut-out model and the pixel engine, and says what is missing.
+1. `sh scripts/setup.sh` once. It installs the Python packages, the cut-out model, the pixel engine and the drawing browser, and says what is missing.
 2. A vlog: follow "Exact stages" below. With `VLOG_PLANNER` set, Codex plans. Without it, the `plan` stage stops and hands you the packet: then you are the planner. Read `docs/planner.md`, look at the contact sheets, write `story.json` from `story.template.json`, and run `plan` again. The checks are the same for everyone.
 3. A pixel-art scene: `vlog-cut pixel scene.json --to FOLDER [--shape 4x5|9x16|16x9] [--draft]`. Read `docs/pixel.md` first. No footage, model or login needed. The window stays off-screen, so the person can keep using the computer.
+4. Any other design (poster, carousel, thumbnail, chart, app promo, title over a clip, 3D world): read `docs/design.md`. Copy the nearest starter with `vlog-cut starter NAME --to FOLDER`, change its page, run `vlog-cut design FOLDER --to OUT --draft`, look at every file yourself, fix what it names, then run it without `--draft`. Never mark real words `data-decor` to get past a check.
 
 ## Set it up in a Dot (copy-paste this whole block into the Dot)
 
@@ -69,7 +70,7 @@ ONE-TIME SETUP (on your worker; stop and tell me if any step fails):
 UPDATE (when I say "update yourself"; never in the middle of a batch):
 1. In the content-machine folder: git pull --ff-only
 2. sh scripts/setup.sh
-3. sh scripts/smoke.sh   It must end with the verify step passing. Tell me the new commit and the result.
+3. sh scripts/smoke.sh   It must end with the verify step passing. Then sh scripts/smoke-design.sh, which must end with "Design smoke passed". Tell me the new commit and the result.
 
 LEARN MY TASTE (once, before the first run; again whenever I send new finished videos):
 1. If Drive folder "Content machine/My videos/" has videos, download them to /work/taste/videos. Make an empty folder /work/taste/job and run, from inside it:
@@ -97,6 +98,11 @@ PIXEL SCENES (when I ask for one):
 1. Write scene.json from my words, following docs/pixel.md. Show me the lines before rendering.
 2. vlog-cut pixel scene.json --to /work/pixel/<name>. If it stops, fix the line it names.
 3. Upload the folder to OUTBOX.
+
+DESIGNS (when I ask for a poster, carousel, thumbnail, chart, promo or 3D scene):
+1. Follow docs/design.md. Start from the nearest starter: vlog-cut starter <name> --to /work/design/<name>
+2. vlog-cut design /work/design/<name> --to /work/design/out --draft. Look at the pictures. Fix what it names and what looks wrong.
+3. Run it again without --draft and upload the files to OUTBOX.
 
 NEVER:
 - pick clips, takes or words yourself, rewrite my words, or change the rules or thresholds

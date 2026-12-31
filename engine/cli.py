@@ -84,30 +84,45 @@ def main():
             "verify",
             "learn",
             "pixel",
+            "design",
+            "starter",
+            "show",
         ],
     )
     ap.add_argument(
         "path",
         type=Path,
-        help="raw folder, plan.json, completed package (verify), or finished videos / default (learn), or scene.json (pixel)",
+        help="raw folder, plan.json, completed package (verify), or finished videos / default (learn), or scene.json (pixel), or a page or starter name (design, starter, show)",
     )
     ap.add_argument(
         "--expect", type=int, help="independent inbox count including narration"
     )
-    ap.add_argument("--to", type=Path, help="new folder for export or pixel")
-    ap.add_argument("--shape", choices=["4x5", "9x16", "16x9"], help="pixel: only this shape")
-    ap.add_argument("--draft", action="store_true", help="pixel: half size, for a quick look")
+    ap.add_argument("--to", type=Path, help="new folder for export, pixel, design or starter")
+    ap.add_argument("--shape", choices=["4x5", "9x16", "16x9", "1x1"], help="pixel, design: only this shape")
+    ap.add_argument("--draft", action="store_true", help="pixel, design: half size, for a quick look")
+    ap.add_argument("--over", type=Path, help="design: lay the page over this clip")
     args = ap.parse_args()
     cmd, path, out = args.command, args.path.resolve(), Path.cwd()
     if cmd != "inventory" and args.expect is not None:
         ap.error("--expect only applies to inventory")
-    if (cmd in ("export", "pixel")) != bool(args.to):
-        ap.error("export and pixel require --to, other commands do not take it")
-    if cmd != "pixel" and (args.shape or args.draft):
-        ap.error("--shape and --draft only apply to pixel")
+    if (cmd in ("export", "pixel", "design", "starter")) != bool(args.to):
+        ap.error("export, pixel, design and starter require --to, other commands do not take it")
+    if cmd not in ("pixel", "design") and (args.shape or args.draft):
+        ap.error("--shape and --draft only apply to pixel and design")
+    if cmd != "design" and args.over:
+        ap.error("--over only applies to design")
+    if cmd in ("design", "starter", "show"):
+        import design
+
+        if cmd == "starter":
+            return design.copy_starter(args.path.name, args.to.resolve())
+        if cmd == "show":
+            return design.show(path)
+        return design.make(path, args.to.resolve(), [args.shape] if args.shape else [], args.draft, args.over and args.over.resolve())
     if cmd == "pixel":
         from pixel import SHAPES, make
 
+        require(args.shape != "1x1", "pixel scenes come in 4x5, 9x16 and 16x9")
         return make(path, args.to.resolve(), [args.shape] if args.shape else list(SHAPES), args.draft)
     if cmd == "learn":
         from taste import learn, use_default

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-seconds="9" data-shapes="4x5 9x16 16x9">
+<meta charset="utf-8">
+<title>Chart: one line that tells a story</title>
+<link rel="stylesheet" href="/kit/base.css">
+<script src="/kit/base.js"></script>
+<style>
+    :root { --ground: #0e2a35; --ink: #f1f5ee; --quiet: #a9c2c4; --line: #ffb84d; }
+    body { background: var(--ground); color: var(--ink); }
+    header { position: absolute; left: 80px; top: 96px; }
+    h1 { font: 700 64px/1.12 "Be Vietnam Pro"; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    #count { margin-top: 20px; font: 700 210px/1 "Be Vietnam Pro"; letter-spacing: -0.05em; color: var(--line); font-variant-numeric: tabular-nums; }
+    #count small { font-size: 64px; letter-spacing: -0.02em; margin-left: 0.25em; }
+    header p:last-child { margin-top: 30px; color: var(--quiet); font-size: 28px; }
+    svg { position: absolute; left: 0; bottom: 0; overflow: visible; }
+    [data-shape="9x16"] header { top: 300px; left: 100px; }
+    [data-shape="16x9"] header { left: 120px; top: 110px; }
+</style>
+
+<header>
+    <h1>People on Earth in <span id="year">1950</span></h1>
+    <p id="count"><span>2.5</span><small>billion</small></p>
+    <p>Source: UN World Population Prospects 2024</p>
+</header>
+<svg></svg>
+
+<script>
+    // Your numbers go here: [year, value].
+    const DATA = [[1950, 2.49], [1960, 3.02], [1970, 3.69], [1980, 4.45], [1990, 5.33], [2000, 6.17], [2010, 7.02], [2020, 7.89]];
+    const DRAWN_IN = 5.5; // seconds
+    const TALL = { "4x5": 800, "9x16": 1120, "16x9": 760 }[document.documentElement.dataset.shape];
+
+    const wide = document.body.offsetWidth, tall = TALL, svg = document.querySelector("svg"), first = DATA[0][0], last = DATA.at(-1)[0], top1 = Math.max(...DATA.map((d) => d[1]));
+    const x = (year) => (year - first) / (last - first) * wide * 0.93, y = (value) => tall - value / top1 * tall;
+    const make = (name, set, text = "") => { const e = document.createElementNS("http://www.w3.org/2000/svg", name); for (const k in set) { e.setAttribute(k, set[k]); } e.textContent = text; svg.append(e); return e; };
+    svg.setAttribute("width", wide); svg.setAttribute("height", tall);
+
+    const area = make("path", { fill: "#ffb84d", "fill-opacity": 0.16 }), line = make("path", { fill: "none", stroke: "#ffb84d", "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    const dot = make("circle", { r: 20, fill: "#ffb84d" });
+
+    const at = (year) => { const i = Math.min(DATA.length - 2, DATA.findLastIndex((d) => d[0] <= year)), [a, b] = [DATA[i], DATA[i + 1]]; return a[1] + (b[1] - a[1]) * (year - a[0]) / (b[0] - a[0]); };
+    const ease = (t) => 1 - Math.pow(1 - t, 2.2);
+    requestAnimationFrame(function frame(now) {
+        const year = first + (last - first) * ease(Math.min(1, Math.max(0, now / 1000 - 0.6) / DRAWN_IN)), value = at(year);
+        const points = [...DATA.filter((d) => d[0] < year), [year, value]].map(([a, b]) => `${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join("L");
+        line.setAttribute("d", "M" + points);
+        area.setAttribute("d", `M0 ${tall}L${points}L${x(year)} ${tall}Z`);
+        dot.setAttribute("cx", x(year)); dot.setAttribute("cy", y(value));
+        document.querySelector("#year").textContent = Math.round(year);
+        document.querySelector("#count span").textContent = value.toFixed(1);
+        requestAnimationFrame(frame);
+    });
+</script>
+</html>
