@@ -6,6 +6,7 @@ from pathlib import Path
 from pacing import DEFAULT_SPEED, approved_pauses, check_pauses, elapsed, quiet_gaps, removal_cuts, speed
 from review import check_spoken, check_words
 from sources import digest, load_inventory, np, pcm, read, require
+from titles import check_sequence, schedule
 
 FPS = 30
 BAD = re.compile(
@@ -229,6 +230,7 @@ def compile_story(out, story, decision_file=None):
     ranges = {}
     previous = None
     ids = set()
+    requested_titles = []
     phases = ["hook", "journey", "people", "peak", "reflection", "ending"]
     sequence = []
     for b in story["beats"]:
@@ -240,6 +242,7 @@ def compile_story(out, story, decision_file=None):
         require(key not in ids, "duplicate beat")
         ids.add(key)
         lines = []
+        spoken_takes = []
         begin = frame
         for group in b["thoughts"]:
             if "omit" in group:
@@ -325,6 +328,7 @@ def compile_story(out, story, decision_file=None):
             except ValueError as exc:
                 raise ValueError(f"{name}: {exc}") from exc
             used += e - a - removed_duration
+            spoken_takes.append(t)
             lines.append(
                 {
                     "file": name,
@@ -362,6 +366,7 @@ def compile_story(out, story, decision_file=None):
             stop = begin + round((frame - begin) * total / weights)
             d = (stop - pos) / FPS
             name = s["file"]
+            require("title" not in s, "put the title on the beat, not the shot")
             r = _shot_fields(s, files)
             kind = r["kind"]
             a = s["in"]
@@ -385,6 +390,14 @@ def compile_story(out, story, decision_file=None):
             shots.append(dict(s, at=pos, frames=stop - pos, kind=kind))
             pos = stop
         require(pos == frame, "uncovered beat")
+        title_left_out = None
+        if b.get("title"):
+            requested_titles.append(b["title"])
+            titled, title = schedule(b["title"], lines, spoken_takes, shots)
+            if titled:
+                titled["title"] = title
+            else:
+                title_left_out = title
         live_cues = []
         for live in b.get("live", []):
             shot, captions = _live(live, files, frame, ranges)
@@ -401,6 +414,9 @@ def compile_story(out, story, decision_file=None):
                 "live_cues": live_cues,
             }
         )
+        if title_left_out:
+            beats[-1]["title_left_out"] = f"{b['title']['said']}: {title_left_out}"
+    check_sequence(requested_titles)
     require(
         any(s["sound"] != "mute" for b in beats for s in b["shots"]),
         "missing native ambience",

@@ -24,11 +24,14 @@ Rules for any agent:
 | Photos stay up for 2 s at most, never two in a row | [`story.py:341`](https://github.com/giaphutran12/content-machine/blob/main/engine/story.py#L341) | `still violation` |
 | Subtitle ink stays above 64% of the frame height | [`render.py:245`](https://github.com/giaphutran12/content-machine/blob/main/engine/render.py#L245) | `unsafe caption ink` |
 | No more than 7 words per subtitle, never overlapping | [`render.py:219`](https://github.com/giaphutran12/content-machine/blob/main/engine/render.py#L219) | `captions cannot overlap` |
+| Title words must be spoken in that beat, five titles at most | [`titles.py`](https://github.com/giaphutran12/content-machine/blob/main/engine/titles.py) | `title words are not spoken in this beat` |
 | -14 LUFS, true peak at or below -1 dB on both versions | [`delivery.py:214`](https://github.com/giaphutran12/content-machine/blob/main/engine/delivery.py#L214) | `final audio gate` |
 | No unexplained black frames, freezes or dead air | [`delivery.py:168`](https://github.com/giaphutran12/content-machine/blob/main/engine/delivery.py#L168) | `review unexplained detector hits` |
 | The full render only runs after you've seen the preview | [`render.py:490`](https://github.com/giaphutran12/content-machine/blob/main/engine/render.py#L490) | `run preview first` |
 | A plan built for different footage or notes can't be reused | [`story.py:415`](https://github.com/giaphutran12/content-machine/blob/main/engine/story.py#L415) | `plan drift, regenerate` |
 
+
+Titles are the one exception to stopping. A title that would hide the wrong thing, flicker or be hard to read is left out, the draft still ships, and `EDIT.md` says why.
 
 ## Set it up in a Dot (copy-paste this whole block into the Dot)
 
@@ -50,9 +53,15 @@ ONE-TIME SETUP (on your worker; stop and tell me if any step fails):
 4. export PATH="$PWD:$PATH"; export VO_MODEL=large-v3 CAMERA_MODEL=large-v3
 5. Download the speech models once:
    .venv/bin/python -c 'from faster_whisper.utils import download_model; import os; [download_model(m) for m in {os.environ["VO_MODEL"], os.environ["CAMERA_MODEL"]}]'
-6. codex login status   (must be a ChatGPT sign-in; ask me to sign in if not)
-7. Set a subtitle font: VLOG_FONT, VLOG_FACE, VLOG_FONT_FAMILY, VLOG_FONT_STYLE (see README "Provision the worker once").
-8. Run the smoke test: sh scripts/smoke.sh   It must end with the verify step passing.
+6. sh scripts/get-matte-model.sh   (the person cut-out for titles behind the head; free, 26 MB, once)
+7. codex login status   (must be a ChatGPT sign-in; ask me to sign in if not)
+8. Set a subtitle font: VLOG_FONT, VLOG_FACE, VLOG_FONT_FAMILY, VLOG_FONT_STYLE (see README "Provision the worker once").
+9. Run the smoke test: sh scripts/smoke.sh   It must end with the verify step passing.
+
+UPDATE (when I say "update yourself"; never in the middle of a batch):
+1. In the content-machine folder: git pull --ff-only
+2. uv pip install --python .venv/bin/python -r requirements.txt && sh scripts/get-matte-model.sh
+3. sh scripts/smoke.sh   It must end with the verify step passing. Tell me the new commit and the result.
 
 LEARN MY TASTE (once, before the first run; again whenever I send new finished videos):
 1. If Drive folder "Content machine/My videos/" has videos, download them to /work/taste/videos. Make an empty folder /work/taste/job and run, from inside it:
@@ -71,7 +80,7 @@ EACH RUN:
 6. If it fails: keep the job folder, and send me the failing stage name and its last 20 log lines. Do not retry with changed settings. Do not lower any threshold.
 7. If it passes: it prints a Draft folder path. Run vlog-cut verify "<that path>". It must pass.
 8. Upload the whole Draft folder (draft_4x5.mp4, draft_9x16.mp4, timeline.xml, media/, subtitles.srt, EDIT.md, checksums.json) to OUTBOX.
-9. Send me one message: the batch name, the video length, the Drive link, and anything EDIT.md flags for review.
+9. Send me one message: the batch name, the video length, the Drive link, and anything EDIT.md flags for review, including any title it left out.
 
 WHEN I REPLY WITH A CORRECTION:
 - Append it as one bullet to NOTES in Drive, in my words, with today's date. The next run picks it up.
@@ -117,6 +126,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 export PATH="$PWD:$PATH"
 export VO_MODEL=large-v3 CAMERA_MODEL=large-v3
 .venv/bin/python -c 'from faster_whisper.utils import download_model; import os; [download_model(m) for m in {os.environ["VO_MODEL"], os.environ["CAMERA_MODEL"]}]'
+sh scripts/get-matte-model.sh
 codex login status
 .venv/bin/python -c 'from planner import check_login; check_login()'
 ```
@@ -164,6 +174,10 @@ The stage-by-stage example uses a fresh job and notes. `run-dots` also supports 
 * The cutter looks for 60 ms of sustained quiet after the final word, then holds the cut for 300 ms. It fades out before the next utterance and fills protected time with the location bed. If it cannot establish quiet by the reviewed boundary, it stops.
 * `render.py` checks the preview hash before the full encode. The preview is 20 seconds at 540×960, or shorter for a short edit. The 1080×1350 version renders first, then 1080×1920. Each is cropped from the originals. Shot reuse depends on source content, timing, dimensions and framing. Reframing a shot invalidates that shot. A new plan or font gets a new output version.
 * The delivery stage rescans each movie for audio level, black frames, frozen video and silence. It produces contact sheets at every caption and shot midpoint, the opening, the ending and five-second intervals. A person or capable reviewer must inspect the actual frames and listen to the cut before handoff. The labels alone cannot certify faces, timing or storytelling.
+
+## Titles behind the person
+
+A beat in `story.json` can carry one title: `{"style": "behind", "said": "pad work"}`, `{"style": "step", "n": 1, "said": "turn the hip"}` or `{"style": "number", "said": "two hundred kids"}`. `engine/titles.py` reads the words and the figure from `said`, starts on the first spoken word, cuts the person out with MODNet on the CPU, searches for the most readable spot above the subtitles, and draws the words between the background and the person. It leaves the title out when no person is large enough, the cut-out jumps, a letter stays more than half hidden, or white text would not reach 3:1 contrast. Set `MATTE_MODEL` to keep the model somewhere else. MODNet is Apache-2.0 and is downloaded, not bundled.
 
 ## What to keep together
 

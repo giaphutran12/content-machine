@@ -9,5 +9,6 @@ The style every cut starts from when you have no finished videos to learn from. 
 - Fill the frame in 4:5 and 9:16. No blurred bars.
 - Subtitles in yellow Helvetica Neue Medium, short lines, in the calmest part of the shot, never in the bottom third.
 - Film the creator from wide, from behind or from the front at a distance. No close side profiles, no head-down phone shots.
+- Titles are rare: one to three in a video, white, lowercase, behind the person, and only words the creator says. Write "no titles" here to turn them off.
 - Nothing that looks like a template: no meme fonts, no shouted captions, no stock effects.
 - Every draft is private. Check both versions and the timeline before anyone posts.

@@ -169,6 +169,29 @@ def scan(path, shots, seconds):
     return hits
 
 
+def title_report(folder, plan):
+    """Say where each title landed, and why any was left out."""
+    rows = []
+    left_out = {size: read(folder / size / "titles.json") for size in ["4x5", "9x16"]}
+    shots = [s for b in plan["beats"] for s in b["shots"]]
+    for j, s in enumerate(shots):
+        if not s.get("title"):
+            continue
+        title = s["title"]
+        words = " ".join(t for t in [title["big"], title["small"]] if t)
+        at = (s["at"] + title["from"]) / 30
+        for size, reasons in left_out.items():
+            result = "left out: " + reasons[str(j)] if str(j) in reasons else "placed"
+            rows.append(f"* {at:.2f} · {title['style']} · {words} · {size} · {result}")
+    rows += [
+        "* left out: " + b["title_left_out"] for b in plan["beats"] if b.get("title_left_out")
+    ]
+    if not rows:
+        return []
+    note = "Titles are in the two movies. The Premiere media stays clean."
+    return ["## Titles", *rows, note, ""]
+
+
 def deliver(folder, plan, shots, cues):
     xml(folder, shots, plan["frames"])
     (folder / "subtitles.srt").write_text(
@@ -205,6 +228,7 @@ def deliver(folder, plan, shots, cues):
             if g.get("omit")
         ],
         "",
+        *title_report(folder, plan),
         "## Checks",
         "FCP7 read with OpenTimelineIO. Premiere import unverified.",
         "The 4:5 sequence uses clean picture trims and one stereo mix. Import subtitles.srt separately. The movie exports add the caption styling and end fade.",
