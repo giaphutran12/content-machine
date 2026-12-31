@@ -185,6 +185,7 @@ def _packet(out, root):
                 "If notes request music and instrumental.wav is staged in the job, set instrumental true only after confirming it is instrumental and approved for use; otherwise leave false.",
                 "Default narration_speed is 1.25. Specify a take speed from 1.0 to 1.5 for meaningful exceptions; use 1.0 for deliberate emotional moments. Native video stays 1.0x. Keep 1.25x by default rather than replacing pause cleanup with 1.5x. Cite deliberate holds using pause_exceptions with zero-based after_word (preceding retained word, excluding removed words) and a specific reason. The compiler stops if any ordinary finished gap exceeds 0.30s and has no reviewed exception; inspect measured audio rather than cutting speech.",
                 "Listen for audible filler and repeated words or ideas even inside a take. Hide nothing in cleaned captions; For interior filler or repetition, use remove_words with reviewed absolute half-open word ranges and a filler or repetition reason; retain a complete thought and both measured splice boundaries. If no safe join can be verified, block for review.",
+                "A beat may carry one title. Copy the title shape, use style behind, step or number, and quote the spoken words in said. Follow the title rules in the planning brief. Leave it out by default.",
                 "Set strongest to the opening action video. Use each phase in order and only one hook.",
                 "Choose a wide, back, distant-front or scene view. Reject head-down and close side views.",
                 "Use mute, ambience or reaction. Mute chatter. Keep stills separate and at most two seconds each.",
@@ -230,6 +231,7 @@ def _packet(out, root):
                 "view": "wide",
                 "cues": [],
             },
+            "title": {"style": "behind", "said": None},
             "required_line": {"beat": None, "file": None, "phrase": None},
         },
     }

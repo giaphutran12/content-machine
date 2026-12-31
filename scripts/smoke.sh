@@ -29,6 +29,8 @@ story=read(p); story.update(dict(strongest='motion.mp4',discarded=[],required=[]
 dict(id=i,phase=phase,thoughts=[dict(takes=[dict(file='test-voice.wav',words=[i*4,i*4+4],remove_words=[{'words':[i*4+1,i*4+2],'reason':'filler'}],safe_until=i*2+1.8,complete=True)])],shots=[{'file':'motion.mp4','in':i*3,'x':.5,'view':'wide','weight':1,'sound':'ambience','action':True}])
 for i,phase in enumerate(['hook','journey','people','peak','reflection','ending'])]))
 story['beats'][-1]['live']=[{'file':'motion.mp4','in':18,'x':.5,'view':'wide','sound':'reaction','duration':1.0,'nonverbal':True}]
+story['beats'][1]['breathe']=1.5
+story['beats'][1]['title']={'style':'step','n':1,'said':'fixture'}
 save(Path('story.json'),story)
 PY
 "$py" -B "$pkg/engine/cli.py" plan "$base/raw"

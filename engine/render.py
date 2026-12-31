@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from pacing import compress_audio, elapsed
 from sources import Path, digest, ff, np, pcm, probe, read, require, save
 from story import FPS, timeline
+from titles import VERSION as TITLES_VERSION, model_path, titled_shot
 
 RATE = 48000
 STEP = RATE // FPS
@@ -367,6 +368,22 @@ def encode(root, folder, shots, cues, frames, w, h, audio, dest):
     cache = job / "shot-cache"
     cache.mkdir(exist_ok=True)
     reused = 0
+    left_out = {}
+
+    def use(j, s, clip):
+        """Queue the shot, with its title when one fits. The clean trim stays for Premiere."""
+        if s.get("title"):
+            titled = folder / f"titled{j:03}.mp4"
+            reason = titled_shot(
+                clip, titled, s["title"], s.get("caption_y", 0.6), w, h, cache
+            )
+            if reason is None:
+                clip = titled
+            else:
+                left_out[str(j)] = reason
+                print(f"Title left out of shot {j}: {reason}", flush=True)
+        parts.append(f"file '{clip.name}'")
+
     for j, s in enumerate(shots):
         length = min(s["frames"], frames - s["at"])
         if length <= 0:
@@ -382,7 +399,7 @@ def encode(root, folder, shots, cues, frames, w, h, audio, dest):
             and digest(cached) == read(receipt)["sha256"]
         ):
             shutil.copyfile(cached, clip)
-            parts.append(f"file '{clip.name}'")
+            use(j, s, clip)
             reused += 1
             continue
         if s["kind"] == "still":
@@ -419,7 +436,8 @@ def encode(root, folder, shots, cues, frames, w, h, audio, dest):
         )
         shutil.copyfile(clip, cached)
         save(receipt, {"sha256": digest(clip)})
-        parts.append(f"file '{clip.name}'")
+        use(j, s, clip)
+    save(folder / "titles.json", left_out)
     print(f"Reused {reused} of {len(parts)} verified shots at {w} x {h}", flush=True)
     (folder / "shots.txt").write_text("\n".join(parts) + "\n")
     ff(
@@ -489,6 +507,9 @@ def output_folder(out):
         os.getenv("VLOG_FONT_FAMILY", "Helvetica Neue"),
         os.getenv("VLOG_FONT_STYLE", "Medium"),
     ]
+    if any(s.get("title") for b in read(out / "plan.json")["beats"] for s in b["shots"]):
+        # Installing the matte model later must rebuild a draft that skipped titles.
+        version.append([TITLES_VERSION, model_path().is_file()])
     return out / hashlib.sha256(json.dumps(version).encode()).hexdigest()[:12]
 
 

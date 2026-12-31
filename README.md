@@ -98,6 +98,12 @@ Landscape clips are cropped to fill 4:5 and 9:16, with a crop centre picked for 
 
 TikTok, Reels and Shorts cover the bottom of the screen with buttons and captions. Subtitles go in the calmest part of the shot, and after drawing each one the renderer measures where the ink actually landed. Anything below 64% of the frame, or too close to the side buttons, stops the export.
 
+### Puts the big word behind your head
+
+When you say a word worth remembering, it can appear behind you, between you and the background. There are three looks: a word behind the person, a numbered step for technique, and a counter for a real figure. The words always come from what you said, so it can't invent a title or a number. If your head would hide too much, or the cut-out isn't steady, the title is left out and `EDIT.md` tells you why.
+
+The cut-out runs on the worker's CPU, free. Run `sh scripts/get-matte-model.sh` once. Write "no titles" in your notes to turn it off.
+
 ### Sounds finished
 
 Approved native sound is preserved and ducked under your voice. For an intended instrumental soundtrack, stage a licensed, creator-approved, vocal-free `instrumental.wav` in the private job and opt in via the story. It plays quietly, ducks under narration and disappears during live reactions. Both versions are mastered to -14 LUFS with a true peak at or below -1 dB, which is where TikTok, Instagram and YouTube normalise. The final check re-measures the encoded file instead of trusting the mix settings.
